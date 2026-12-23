@@ -28,3 +28,7 @@ npm test         # converts every format to every other (needs ffmpeg, ImageMagi
 | `src/lib/engines/` | Media (WebCodecs, then ffmpeg), PDF reading, choosing an engine |
 | `src/lib/workers/` | Image, data, Word and PDF writing, off the main thread |
 | `src/lib/doc/` | Reading and writing documents |
+
+## License
+
+The code in this repository is under the [MIT license](LICENSE). Its dependencies keep their own licenses. Two matter if you publish the built site, because `dist/` contains copies of them: `@ffmpeg/core` (GPL-2.0-or-later) and `heic-to` (LGPL-3.0).
