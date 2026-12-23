@@ -8,7 +8,7 @@ export const SITE = {
   url: (env.VITE_SITE_URL ?? 'https://ilytracer.com').replace(/\/+$/, ''),
   repo: 'https://github.com/ilya496/converter',
   /** Shown in the Contact section and on the privacy page when filled in. Anyone can read it. */
-  email: 'birukov0608@gmail.com',
+  email: 'contact@ilytracer.com',
   /** Who runs the site, for the privacy page. */
   owner: 'Ilja Novak',
 };

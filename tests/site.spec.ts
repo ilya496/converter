@@ -113,7 +113,7 @@ test('about and contact are reachable, and contact goes to the project', async (
   await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'About' }).click();
   await expect(page.getByRole('heading', { name: 'About', exact: true })).toBeInViewport();
   // Straight after the first jump: with smooth scrolling, this second one got lost.
-  await page.getByRole('link', { name: 'Contact' }).click();
+  await page.getByRole('link', { name: 'Contact', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Contact', exact: true })).toBeInViewport();
   await expect(page.getByRole('link', { name: SITE.email })).toHaveAttribute('href', `mailto:${SITE.email}`);
   expect(await page.getByRole('link', { name: 'Report a problem' }).getAttribute('href')).toContain('github.com/ilya496/converter/issues/new');
