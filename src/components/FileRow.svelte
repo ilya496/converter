@@ -43,6 +43,6 @@
   .meta, .page { font-size: 0.9rem; color: var(--muted); }
   .icon { padding: 0; width: 2.5rem; min-height: 2.5rem; }
   .icon:disabled { opacity: 0.3; pointer-events: none; }
-  .jobs { display: grid; gap: var(--s2); padding: var(--s2) 0 0 calc(3.5rem + var(--s3)); }
+  .jobs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); padding: var(--s2) 0 0 calc(3.5rem + var(--s3)); }
   @media (max-width: 40rem) { .jobs { padding-left: 0; } }
 </style>

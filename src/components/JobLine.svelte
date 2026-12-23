@@ -73,7 +73,8 @@
 </div>
 
 <style>
-  .job { display: grid; gap: var(--s2); }
+  /* minmax(0, …) stops a long line in a preview from widening the card. The preview scrolls instead. */
+  .job { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
   .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-height: 2.25rem; }
   .to { display: inline-flex; align-items: center; gap: var(--s2); }
   .grow { flex: 1 1 12rem; min-width: 0; }

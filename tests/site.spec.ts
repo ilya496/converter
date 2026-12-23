@@ -31,6 +31,34 @@ test('tall, wide and tiny pictures stay inside their box', async ({ page }) => {
   expect(await outside()).toBe(0);
 });
 
+for (const width of [1280, 390]) {
+  test(`previews of long lines scroll inside the card at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const row = (cell: string) => Array.from({ length: 60 }, (_, i) => `${cell} ${i}`).join(',');
+    await page.getByTestId('file-input').setInputFiles([
+      { name: 'wide.csv', mimeType: 'text/csv', buffer: Buffer.from(`${row('column')}\n${row('value')}\n`) },
+      { name: 'long.md', mimeType: 'text/markdown', buffer: Buffer.from(`# Title\n\n${'One long paragraph. '.repeat(80)}\n\n${'x'.repeat(500)}\n`) },
+    ]);
+    for (const [group, target] of [['data', 'tsv'], ['document', 'html']]) {
+      await page.locator(`[name=to-${group}][value=${target}]`).check({ force: true });
+      await page.getByTestId(`convert-${group}`).click();
+      await expect(page.getByTestId(`download-${group}`)).toBeVisible();
+    }
+    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Preview' }).first().click();
+    await expect(page.locator('.preview pre')).toHaveCount(2);
+    const layout = await page.evaluate(() => ({
+      outside: [...document.querySelectorAll('.card')].flatMap((card) => {
+        const edge = card.getBoundingClientRect().right - parseFloat(getComputedStyle(card).paddingRight) + 1;
+        return [...card.querySelectorAll('.job, .job *')].filter((e) => e.getBoundingClientRect().right > edge).map((e) => e.className || e.tagName);
+      }),
+      sideways: document.documentElement.scrollWidth - innerWidth,
+      scrolls: [...document.querySelectorAll('.preview pre')].every((e) => e.scrollWidth > e.clientWidth),
+    }));
+    expect(layout).toEqual({ outside: [], sideways: 0, scrolls: true });
+  });
+}
+
 test('the site font is used, and the large font files only when a name needs them', async ({ page }) => {
   await page.goto('/');
   const loaded = () => page.evaluate(async () => {

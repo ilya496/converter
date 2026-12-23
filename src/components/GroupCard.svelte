@@ -110,7 +110,7 @@
   .big { min-height: 3.25rem; padding-inline: 1.6rem; font-size: 1.1rem; font-weight: 700; }
   .overall { flex: 1 1 14rem; display: grid; gap: var(--s2); font-weight: 600; }
   .aside { color: var(--muted); }
-  .merged { display: grid; gap: var(--s3); padding: var(--s3) var(--s4); background: var(--well); border-radius: var(--r); }
+  .merged { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); padding: var(--s3) var(--s4); background: var(--well); border-radius: var(--r); }
   ul { margin-bottom: calc(var(--s3) * -1); }
   @media (max-width: 40rem) {
     .which { width: 100%; }
