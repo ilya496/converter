@@ -24,6 +24,20 @@ test('transparent PNG stays transparent in GIF, WebP and AVIF', async ({ page })
   }
 });
 
+test('iPhone photos keep the strength of their colors', async ({ page }) => {
+  // Four patches in Display P3, as sRGB numbers worked out by ImageMagick. Untreated, the red would be 200 60 50.
+  const right = [[217, 42, 39], [0, 173, 52], [40, 81, 208], [128, 128, 128]];
+  for (const name of ['p3-code', 'p3-profile']) {
+    await add(page, `${name}.heic`);
+    const out = await convertAndSave(page, 'png', `b-${name}`);
+    for (const [i, want] of right.entries()) {
+      const got = color(out, `${40 + i * 80},60`);
+      for (const c of [0, 1, 2]) expect(Math.abs(got[c] - want[c]), `${name}: ${got} instead of ${want}`).toBeLessThanOrEqual(5);
+    }
+    await page.reload();
+  }
+});
+
 test('image size setting is applied', async ({ page }) => {
   await add(page, 'drawing.svg');
   await pick(page, 'png');

@@ -1,6 +1,7 @@
 import { FORMATS } from '../formats.ts';
 import { ConvertError } from '../types.ts';
 import type { Payload, Report, WorkerResult } from './shared.ts';
+import { isDisplayP3, p3ToSrgb } from './wide.ts';
 
 type Input = { file: File; bitmap?: ImageBitmap; format: string };
 type Canvas = OffscreenCanvas;
@@ -12,7 +13,12 @@ async function decode({ file, bitmap, format }: Input): Promise<{ image: ImageBi
   try {
     if (format === 'heic') {
       const { heicTo } = await import('heic-to/csp');
-      return { image: await heicTo({ blob: file, type: 'bitmap' }), notes: [] };
+      const image: ImageBitmap = await heicTo({ blob: file, type: 'bitmap' });
+      if (!isDisplayP3(new Uint8Array(await file.slice(0, 1_000_000).arrayBuffer()))) return { image, notes: [] };
+      const raw = pixels(draw(image, 0, false));
+      image.close();
+      p3ToSrgb(raw.data);
+      return { image: await createImageBitmap(raw), notes: [] };
     }
     if (format === 'tiff') {
       const UTIF = (await import('utif2')).default;
