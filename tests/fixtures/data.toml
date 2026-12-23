@@ -1,0 +1,8 @@
+title = "Config"
+created = 2024-05-01
+[[servers]]
+host = "a.example"
+port = 80
+[[servers]]
+host = "b.example"
+port = 443

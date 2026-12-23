@@ -1,0 +1,21 @@
+# Dependencies and builds
+node_modules
+dist
+.vite
+*.tsbuildinfo
+
+# Copied from pdfjs-dist by vite.config.ts
+public/pdfjs
+
+# Test output
+test-results
+playwright-report
+
+# Local files
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.idea
+.vscode
