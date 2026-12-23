@@ -5,11 +5,12 @@ import type { Payload, Reply, WorkerResult } from '../workers/shared.ts';
 // ---------- worker pool ----------
 
 const idle: Worker[] = [];
+const newWorker = () => new Worker(new URL('../workers/convert.worker.ts', import.meta.url), { type: 'module' });
 
 /** One job per worker. Cancelling ends the worker, which stops the work at once whatever it was doing. */
 function inWorker(payload: Payload, ctx: Ctx, transfer: Transferable[] = []): Promise<WorkerResult> {
   if (ctx.signal.aborted) return Promise.reject(aborted());
-  const worker = idle.pop() ?? new Worker(new URL('../workers/convert.worker.ts', import.meta.url), { type: 'module' });
+  const worker = idle.pop() ?? newWorker();
   return new Promise((resolve, reject) => {
     const finish = (keep: boolean) => {
       ctx.signal.removeEventListener('abort', onAbort);
@@ -27,6 +28,22 @@ function inWorker(payload: Payload, ctx: Ctx, transfer: Transferable[] = []): Pr
     };
     worker.postMessage(payload, transfer);
   });
+}
+
+/** Loads what the added files will need while the visitor is still choosing a format. */
+export async function warmUp(formats: string[]) {
+  const groups = new Set(formats.map(groupOf));
+  try {
+    if (groups.has('image') || groups.has('data')) {
+      if (!idle.length) idle.push(newWorker());
+      idle.at(-1)!.postMessage({ op: 'warm', image: groups.has('image'), heic: formats.includes('heic'), data: groups.has('data') } satisfies Payload);
+    }
+    if (groups.has('video') || groups.has('audio') || groups.has('gif')) {
+      const { prepare } = await import('./media.ts');
+      for (const f of formats) if (['video', 'audio', 'gif'].includes(groupOf(f))) prepare(f);
+    }
+    if (groups.has('pdf')) await import('./pdf.ts');
+  } catch { /* the conversion itself reports problems */ }
 }
 
 // ---------- images the browser only decodes on the page itself ----------

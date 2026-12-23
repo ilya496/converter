@@ -6,7 +6,7 @@ import { aborted, ConvertError, type Ctx, type Output, type Settings, type Sourc
 async function open(file: File): Promise<PDFDocumentProxy> {
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-  const root = `${import.meta.env.BASE_URL}pdfjs/`;
+  const root = `${import.meta.env.BASE_URL}${__PDFJS__}/`;
   try {
     return await pdfjs.getDocument({
       data: await file.arrayBuffer(), cMapUrl: `${root}cmaps/`, cMapPacked: true,

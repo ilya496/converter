@@ -1,45 +1,29 @@
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { defineConfig, type Plugin } from 'vite';
+import { cpSync, readFileSync } from 'node:fs';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { allPairs, pageMeta } from './src/lib/pairs.ts';
+import { defineConfig, type Plugin } from 'vite';
+import { HEADERS, ISOLATION } from './scripts/headers.ts';
+import { packed } from './scripts/packed.ts';
+import { pages } from './scripts/pages.ts';
 
-/** pdf.js loads its fonts, character maps and decoders by URL at runtime. */
+const PDFJS = `pdfjs-${JSON.parse(readFileSync('node_modules/pdfjs-dist/package.json', 'utf8')).version}`;
+
+/** pdf.js loads its fonts, character maps and decoders by address, so they need fixed names. */
 function pdfjsAssets(): Plugin {
   return {
     name: 'pdfjs-assets',
     buildStart() {
-      for (const dir of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) {
-        cpSync(`node_modules/pdfjs-dist/${dir}`, `public/pdfjs/${dir}`, { recursive: true });
-      }
-    },
-  };
-}
-
-/** Writes a real HTML file for every converter, so /heic-to-jpg works on any static host. */
-function converterPages(): Plugin {
-  return {
-    name: 'converter-pages',
-    apply: 'build',
-    closeBundle() {
-      const html = readFileSync('dist/index.html', 'utf8');
-      for (const pair of allPairs()) {
-        const { title, description } = pageMeta(pair);
-        mkdirSync(`dist/${pair.slug}`, { recursive: true });
-        writeFileSync(
-          `dist/${pair.slug}/index.html`,
-          html
-            .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
-            .replace(/(name="description" content=")[^"]*/, `$1${description}`),
-        );
-      }
+      for (const dir of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) cpSync(`node_modules/pdfjs-dist/${dir}`, `public/${PDFJS}/${dir}`, { recursive: true });
     },
   };
 }
 
 export default defineConfig({
-  plugins: [pdfjsAssets(), svelte(), converterPages()],
+  plugins: [packed(), pdfjsAssets(), svelte(), pages()],
+  define: { __PDFJS__: JSON.stringify(PDFJS) },
   worker: { format: 'es' },
-  // These locate their own workers or .wasm files relative to themselves, which pre-bundling breaks.
+  // These find their own workers or .wasm files relative to themselves, which pre-bundling breaks.
   optimizeDeps: { exclude: ['@ffmpeg/ffmpeg', '@jsquash/avif', '@jsquash/webp'] },
-  build: { target: 'es2022', chunkSizeWarningLimit: 4000 },
+  build: { target: 'es2022', chunkSizeWarningLimit: 4000, modulePreload: { polyfill: false } },
+  server: { headers: ISOLATION },
+  preview: { headers: HEADERS },
 });

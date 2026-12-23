@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+  import { save } from '../lib/download.ts';
   import { fileSize } from '../lib/format-text.ts';
   import type { Job } from '../lib/store.svelte.ts';
   import type { OutFile } from '../lib/types.ts';
@@ -20,12 +21,12 @@
   const t = $derived(job.target);
   const files = $derived(job.files.slice(0, shown));
 
-  function url(node: HTMLImageElement | HTMLMediaElement | HTMLAnchorElement, blob: Blob) {
+  /** Object URLs keep their file in memory, so each one is released with the element that shows it. */
+  const show = (blob: Blob) => (node: HTMLImageElement | HTMLMediaElement) => {
     const u = URL.createObjectURL(blob);
-    if (node instanceof HTMLAnchorElement) node.href = u;
-    else node.src = u;
-    return { destroy: () => URL.revokeObjectURL(u) };
-  }
+    node.src = u;
+    return () => URL.revokeObjectURL(u);
+  };
   async function copy(f: OutFile) {
     try {
       await navigator.clipboard.writeText(await f.blob.text());
@@ -37,16 +38,16 @@
   }
 </script>
 
-<div class="preview" class:many={job.files.length > 1}>
+<div class={['preview', { many: job.files.length > 1 }]}>
   {#each files as f (f.name)}
     <figure>
       {#if IMAGE.includes(t)}
-        <img use:url={f.blob} alt="Preview of {f.name}" loading="lazy" />
+        <img {@attach show(f.blob)} alt="Preview of {f.name}" loading="lazy" />
       {:else if VIDEO.includes(t)}
         <!-- svelte-ignore a11y_media_has_caption -->
-        <video use:url={f.blob} controls playsinline></video>
+        <video {@attach show(f.blob)} controls playsinline></video>
       {:else if AUDIO.includes(t)}
-        <audio use:url={f.blob} controls></audio>
+        <audio {@attach show(f.blob)} controls></audio>
       {:else}
         {#await f.blob.slice(0, LIMIT).text() then text}
           <pre>{text}{f.blob.size > LIMIT ? '\n…' : ''}</pre>
@@ -57,7 +58,7 @@
         {/if}
       {/if}
       {#if job.files.length > 1}
-        <figcaption><a use:url={f.blob} download={f.name}>{f.name}</a> <span class="num">{fileSize(f.blob.size)}</span></figcaption>
+        <figcaption><button class="file" onclick={() => save(f)}>{f.name}</button> <span class="num">{fileSize(f.blob.size)}</span></figcaption>
       {/if}
     </figure>
   {/each}
@@ -76,5 +77,6 @@
   audio { width: min(28rem, 100%); }
   pre { margin: 0 0 var(--s2); padding: var(--s3); max-height: 18rem; overflow: auto; background: var(--well); border: 1px solid var(--line); font: 0.85rem/1.5 ui-monospace, monospace; }
   figcaption { margin-top: var(--s1); font-size: 0.85rem; overflow-wrap: anywhere; }
+  .file { padding: 0; border: 0; background: none; text-align: left; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; overflow-wrap: anywhere; }
   figcaption span, .note { color: var(--muted); font-size: 0.85rem; }
 </style>

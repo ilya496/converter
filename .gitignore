@@ -5,7 +5,7 @@ dist
 *.tsbuildinfo
 
 # Copied from pdfjs-dist by vite.config.ts
-public/pdfjs
+public/pdfjs-*
 
 # Test output
 test-results

@@ -2,7 +2,7 @@ import { zip } from 'fflate';
 import type { Job } from './store.svelte.ts';
 import type { OutFile } from './types.ts';
 
-function save(blob: Blob, name: string) {
+export function save({ blob, name }: OutFile) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
@@ -25,7 +25,7 @@ async function zipFiles(files: OutFile[]): Promise<Blob> {
 
 export async function downloadJobs(jobs: Job[], zipName: string) {
   const files = jobs.flatMap((j) => j.files);
-  if (files.length === 1) save(files[0].blob, files[0].name);
-  else save(await zipFiles(files), `${zipName}.zip`);
+  if (files.length === 1) save(files[0]);
+  else save({ blob: await zipFiles(files), name: `${zipName}.zip` });
   for (const j of jobs) j.downloaded = true;
 }

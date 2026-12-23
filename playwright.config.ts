@@ -1,6 +1,11 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = process.env.PORT ?? '4179';
+const firefox = process.env.BROWSER === 'firefox';
+/**
+ * Chromium tests the site as it runs on a host that sets our headers (multi-threaded engine, strict security policy).
+ * Firefox tests it on a host that does not, because Playwright's Firefox cannot open pages with those headers.
+ */
+const PORT = firefox ? 4178 : 4179;
 
 export default defineConfig({
   testDir: 'tests',
@@ -8,10 +13,10 @@ export default defineConfig({
   workers: 8,
   timeout: 60_000,
   reporter: 'list',
-  use: { baseURL: `http://localhost:${PORT}`, acceptDownloads: true },
+  use: { baseURL: `http://localhost:${PORT}`, acceptDownloads: true, serviceWorkers: 'block' },
   // Firefox is opt-in: npx playwright install firefox && BROWSER=firefox npm test
   projects: [
-    process.env.BROWSER === 'firefox'
+    firefox
       ? {
           name: 'firefox',
           use: {
@@ -22,5 +27,8 @@ export default defineConfig({
         }
       : { name: 'chromium', use: { browserName: 'chromium' } },
   ],
-  webServer: { command: `npx vite preview --port ${PORT} --strictPort`, url: `http://localhost:${PORT}`, reuseExistingServer: true },
+  webServer: {
+    command: `node scripts/serve.mjs dist --port ${PORT}${firefox ? ' --plain' : ''}`,
+    url: `http://localhost:${PORT}`, reuseExistingServer: true, gracefulShutdown: { signal: 'SIGTERM', timeout: 1000 },
+  },
 });

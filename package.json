@@ -9,7 +9,8 @@
     "build": "svelte-check --threshold error && vite build",
     "preview": "vite preview",
     "check": "svelte-check --threshold error",
-    "test": "playwright test"
+    "test": "playwright test",
+    "bench": "node scripts/bench.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -26,6 +27,7 @@
   },
   "dependencies": {
     "@ffmpeg/core": "^0.13.0",
+    "@ffmpeg/core-mt": "^0.13.0",
     "@ffmpeg/ffmpeg": "^0.13.0",
     "@fontsource-variable/archivo": "^5.3.1",
     "@jsquash/avif": "^2.1.1",

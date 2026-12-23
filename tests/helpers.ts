@@ -5,7 +5,8 @@ import { expect, type Page } from '@playwright/test';
 import { FORMATS } from '../src/lib/formats.ts';
 
 export const FIXTURES = join(import.meta.dirname, 'fixtures');
-export const OUT = process.env.OUT ?? join(import.meta.dirname, '../test-results/out');
+export { OUT };
+const OUT = process.env.OUT ?? join(import.meta.dirname, '../test-results/out');
 mkdirSync(OUT, { recursive: true });
 
 export const fixture = (name: string) => (name.startsWith('/') ? name : join(FIXTURES, name));

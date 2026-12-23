@@ -1,3 +1,27 @@
+/* Its own name, because browsers match faces of one family by weight range first and would skip this file. */
+@font-face {
+  font-family: 'Archivo UI'; src: url('./fonts/archivo-ui.woff2') format('woff2');
+  font-weight: 400 780; font-stretch: 100% 118%; font-display: swap;
+  unicode-range: U+20-7E, U+A0, U+A9, U+B7, U+D7, U+2013, U+2014, U+2018, U+2019, U+201C, U+201D, U+2026, U+2318;
+}
+/* Only fetched when a page contains these letters, for example in a file name. */
+@font-face {
+  font-family: 'Archivo Variable'; src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2') format('woff2');
+  font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+  unicode-range: U+A1-A8, U+AA-B6, U+B8-D6, U+D8-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC;
+}
+@font-face {
+  font-family: 'Archivo Variable'; src: url('@fontsource-variable/archivo/files/archivo-latin-ext-wdth-normal.woff2') format('woff2');
+  font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+  unicode-range: U+100-130, U+132-151, U+154-2BA, U+1E00-1E9F, U+20A0-20AA, U+20AC-20C0;
+}
+/* Same proportions as Archivo, so nothing moves when it arrives. That is why the font is not preloaded:
+   it would hold up the text and the scripts (measured with npm run bench). */
+@font-face {
+  font-family: 'Archivo Fallback'; src: local('Arial'), local('Liberation Sans'), local('Helvetica'), local('Roboto');
+  size-adjust: 99.5%; ascent-override: 88.3%; descent-override: 21.1%; line-gap-override: 0%;
+}
+
 /* One rule runs through the whole page: whatever is yellow is the next thing to do. */
 :root {
   color-scheme: light dark;
@@ -23,7 +47,7 @@
 
   --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2.25rem; --s7: 3.5rem;
   --r: 6px;
-  font-family: 'Archivo Variable', system-ui, sans-serif;
+  font-family: 'Archivo UI', 'Archivo Variable', 'Archivo Fallback', system-ui, sans-serif;
   font-size: 100%;
   line-height: 1.45;
 }
@@ -53,6 +77,9 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .btn.bare:hover { color: var(--ink); border-color: transparent; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Wording that depends on how the visitor points at things. */
+.touch { display: none; }
+@media (hover: none) and (pointer: coarse) { .touch { display: inline; } .mouse { display: none; } }
 .num { font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -11,7 +11,7 @@ async function decode({ file, bitmap, format }: Input): Promise<{ image: ImageBi
   if (bitmap) return { image: bitmap, notes: [] };
   try {
     if (format === 'heic') {
-      const { heicTo } = await import('heic-to/next');
+      const { heicTo } = await import('heic-to/csp');
       return { image: await heicTo({ blob: file, type: 'bitmap' }), notes: [] };
     }
     if (format === 'tiff') {
@@ -79,6 +79,8 @@ export async function convertImage(p: Extract<Payload, { op: 'image' }>, report:
   return { files: [{ blob: await encode(canvas, p.target, q) }], notes };
 }
 
+let avif: ReturnType<typeof import('@jsquash/avif/codec/enc/avif_enc.js').default> | undefined;
+
 async function encode(canvas: Canvas, target: string, q: number): Promise<Blob> {
   const mime = FORMATS[target].mime;
   switch (target) {
@@ -93,8 +95,13 @@ async function encode(canvas: Canvas, target: string, q: number): Promise<Blob> 
       return new Blob([await enc(pixels(canvas), { quality: q })], { type: mime });
     }
     case 'avif': {
-      const { default: enc } = await import('@jsquash/avif/encode');
-      return new Blob([await enc(pixels(canvas), { quality: q, speed: 8 })], { type: mime });
+      const [{ default: create }, { defaultOptions }] = await Promise.all([import('@jsquash/avif/codec/enc/avif_enc.js'), import('@jsquash/avif/meta')]);
+      // The package would pick its threaded encoder, which starts a worker per core for every picture and is no faster.
+      avif ??= create({ noInitialRun: true });
+      const { data, width, height } = pixels(canvas);
+      const out = (await avif).encode(new Uint8Array(data.buffer), width, height, { ...defaultOptions, quality: q, speed: 8 });
+      if (!out) throw new Error('AVIF encoding failed');
+      return new Blob([out as Uint8Array<ArrayBuffer>], { type: mime });
     }
     case 'gif': return encodeGif(canvas);
     case 'bmp': return encodeBmp(canvas);

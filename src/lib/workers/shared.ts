@@ -2,6 +2,7 @@ import type { Settings } from '../types.ts';
 import type { Block } from '../doc/blocks.ts';
 
 export type Payload =
+  | { op: 'warm'; image: boolean; heic: boolean; data: boolean }
   | { op: 'image'; file: File; bitmap?: ImageBitmap; format: string; target: string; settings: Settings }
   | { op: 'imagesToPdf'; files: { file: File; bitmap?: ImageBitmap; format: string }[]; settings: Settings }
   | { op: 'data'; file: File; format: string; target: string; base: string; settings: Settings; language: string }

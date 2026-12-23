@@ -1,6 +1,8 @@
 import type { Conversion as ConversionType, OutputFormat } from 'mediabunny';
 import coreURL from '@ffmpeg/core?url';
-import wasmURL from '@ffmpeg/core/wasm?url';
+import threadsURL from '@ffmpeg/core-mt?url';
+import * as threadsWasm from '@ffmpeg/core-mt/wasm?packed';
+import * as coreWasm from '@ffmpeg/core/wasm?packed';
 import { FORMATS } from '../formats.ts';
 import { aborted, ConvertError, isAbort, type Ctx, type Output, type Settings, type Source } from '../types.ts';
 
@@ -106,40 +108,82 @@ async function native(src: Source, target: string, s: Settings, ctx: Ctx): Promi
 
 type FF = import('@ffmpeg/ffmpeg').FFmpeg;
 let engine: FF | null = null;
-let wasmBlobUrl: string | null = null;
+const wasmUrls = new Map<string, string>();
+/** Set when the multi-threaded engine did not start on this device. */
+let single = false;
 
-async function fetchCore(ctx: Ctx): Promise<string> {
-  if (wasmBlobUrl) return wasmBlobUrl;
-  const stage = 'Getting the video engine (one time, 35 MB)';
-  ctx.report(stage, 0);
+const threaded = () => !single && globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer !== 'undefined';
+const chosen = () => (threaded() ? { js: threadsURL, wasm: threadsWasm } : { js: coreURL, wasm: coreWasm });
+
+async function fetchWasm({ url, size }: typeof coreWasm, report: (done: number) => void, signal?: AbortSignal): Promise<string> {
+  const known = wasmUrls.get(url);
+  if (known) return known;
+  const res = await fetch(url, { signal });
+  if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+  let got = 0;
+  let zipped = false;
+  const counted = res.body.pipeThrough(new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+    transform(chunk, out) {
+      got += chunk.length;
+      report(Math.min(1, got / size));
+      out.enqueue(chunk);
+    },
+  }));
+  // The file is stored compressed, unless the server or the development setup has already unpacked it.
+  const [peek, body] = counted.tee();
+  const reader = peek.getReader();
+  const first = await reader.read();
+  zipped = first.value?.[0] === 0x1f && first.value[1] === 0x8b;
+  void reader.cancel();
+  const plain = zipped ? body.pipeThrough(new DecompressionStream('gzip')) : body;
+  const blob = await new Response(plain, { headers: { 'Content-Type': 'application/wasm' } }).blob();
+  const made = URL.createObjectURL(blob);
+  wasmUrls.set(url, made);
+  return made;
+}
+
+/** Starts the download as soon as a file is added that cannot be converted without it. */
+export function prepare(format: string) {
+  if (NATIVE_IN.has(format) || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  early ??= fetchWasm(chosen().wasm, (p) => (earlyProgress = p)).then(() => {}, () => {}).finally(() => (early = null));
+}
+let early: Promise<void> | null = null;
+let earlyProgress = 0;
+
+async function getEngine(ctx: Ctx): Promise<FF> {
+  if (engine) return engine;
+  const { js, wasm } = chosen();
+  const stage = `Getting the video engine (one time, ${Math.round(wasm.size / 1e6)} MB)`;
+  if (early) {
+    const tick = setInterval(() => ctx.report(stage, earlyProgress), 200);
+    ctx.report(stage, earlyProgress);
+    const stop = new Promise<void>((r) => ctx.signal.addEventListener('abort', () => r(), { once: true }));
+    await Promise.race([early, stop]).finally(() => clearInterval(tick));
+    if (ctx.signal.aborted) throw aborted();
+  }
+  let wasmURL: string;
   try {
-    const res = await fetch(wasmURL, { signal: ctx.signal });
-    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-    // With compression on, content-length counts compressed bytes, so the known size is the better guide.
-    const total = 34_716_119;
-    const parts: Uint8Array<ArrayBuffer>[] = [];
-    let got = 0;
-    const reader = res.body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      parts.push(value);
-      got += value.length;
-      ctx.report(stage, Math.min(1, got / total));
-    }
-    return (wasmBlobUrl = URL.createObjectURL(new Blob(parts, { type: 'application/wasm' })));
+    if (!wasmUrls.has(wasm.url)) ctx.report(stage, 0);
+    wasmURL = await fetchWasm(wasm, (p) => ctx.report(stage, p), ctx.signal);
   } catch (e) {
     if (isAbort(e)) throw e;
     throw new ConvertError('The video engine could not be downloaded.', 'Check your internet connection, then try again.');
   }
-}
-
-async function getEngine(ctx: Ctx): Promise<FF> {
-  if (engine) return engine;
-  const [wasm, { FFmpeg }] = [await fetchCore(ctx), await import('@ffmpeg/ffmpeg')];
+  const { FFmpeg } = await import('@ffmpeg/ffmpeg');
   ctx.report('Starting the video engine');
   const ff = new FFmpeg();
-  await ff.load({ coreURL: new URL(coreURL, location.href).href, wasmURL: wasm });
+  try {
+    await ff.load({
+      coreURL: new URL(js, location.href).href, wasmURL,
+      ...(js === threadsURL ? { threads: Math.max(2, Math.min(8, navigator.hardwareConcurrency || 4)) } : {}),
+    });
+  } catch (e) {
+    ff.terminate();
+    if (js !== threadsURL) throw e;
+    console.warn('Multi-threaded engine did not start, using the single-threaded one', e);
+    single = true;
+    return getEngine(ctx);
+  }
   return (engine = ff);
 }
 

@@ -37,7 +37,7 @@
   li { padding: var(--s3) 0; border-top: 1px solid var(--line); }
   .head { display: flex; align-items: center; gap: var(--s3); }
   .thumb { flex: none; width: 3.5rem; height: 2.75rem; display: grid; place-items: center; }
-  .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .thumb img { display: block; width: 3.5rem; height: 2.75rem; object-fit: contain; }
   .name { flex: 1; min-width: 0; }
   .name p:first-child { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta, .page { font-size: 0.9rem; color: var(--muted); }

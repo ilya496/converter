@@ -1,0 +1,123 @@
+/** The site around the converters: layout, privacy, offline use, and the pages written at build time. */
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+import { allPairs } from '../src/lib/pairs.ts';
+import { add, OUT, pick } from './helpers.ts';
+
+test('tall, wide and tiny pictures stay inside their box', async ({ page }) => {
+  const shapes = { tall: '2160x3840', wide: '4000x300', tiny: '8x8' };
+  const files = Object.entries(shapes).map(([name, size]) => {
+    const file = join(OUT, `shape-${name}.png`);
+    execFileSync('magick', ['-size', size, 'gradient:red-blue', file]);
+    return file;
+  });
+  await page.goto('/');
+  await add(page, ...files);
+  await expect(page.locator('.thumb img')).toHaveCount(3);
+  const outside = () =>
+    page.locator('.thumb img, .preview img').evaluateAll((imgs) =>
+      imgs.filter((img) => {
+        const a = img.getBoundingClientRect(), b = img.closest(img.closest('.thumb') ? '.thumb' : '.preview')!.getBoundingClientRect();
+        return a.top < b.top - 1 || a.bottom > b.bottom + 1 || a.left < b.left - 1 || a.right > b.right + 1;
+      }).length,
+    );
+  expect(await outside()).toBe(0);
+  await pick(page, 'webp');
+  await page.getByTestId('convert-image').click();
+  await expect(page.getByTestId('download-image')).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Preview' }).first().click();
+  await expect(page.locator('.preview img')).toHaveCount(3);
+  expect(await outside()).toBe(0);
+});
+
+test('the site font is used, and the large font files only when a name needs them', async ({ page }) => {
+  await page.goto('/');
+  const loaded = () => page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter((f) => f.status === 'loaded' && !f.family.includes('Fallback')).map((f) => f.family.replace(/["']/g, '')).sort();
+  });
+  await expect.poll(loaded).toEqual(['Archivo UI']);
+  await page.getByTestId('file-input').setInputFiles({ name: 'Příliš žluťoučký.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2\n') });
+  await expect.poll(loaded).toEqual(['Archivo UI', 'Archivo Variable', 'Archivo Variable']);
+});
+
+test('converting sends nothing anywhere', async ({ page }) => {
+  await page.goto('/');
+  const sent: string[] = [];
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.protocol === 'blob:' || url.protocol === 'data:') return;
+    if (url.origin !== new URL(page.url()).origin || r.method() !== 'GET' || r.postData()) sent.push(`${r.method()} ${r.url()}`);
+  });
+  await add(page, 'photo.heic', 'clip.avi', 'word.docx', 'table.csv');
+  for (const g of ['image', 'video', 'document', 'data']) {
+    await page.getByTestId(`convert-${g}`).click();
+    await expect(page.getByTestId(`download-${g}`)).toBeVisible({ timeout: 40_000 });
+  }
+  expect(sent).toEqual([]);
+});
+
+test('every page is finished HTML with its own title', async ({ request }) => {
+  const titles = new Set<string>();
+  for (const slug of ['', ...allPairs().map((p) => p.slug)]) {
+    const html = await (await request.get(`/${slug}`)).text();
+    expect(html, slug).toMatch(/<h1[^>]*>/);
+    expect(html, slug).toContain('id="contact"');
+    titles.add(/<title>(.*?)<\/title>/.exec(html)![1]);
+  }
+  expect(titles.size).toBe(allPairs().length + 1);
+});
+
+test('the page shows without JavaScript', async ({ browser, baseURL }) => {
+  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+  await page.goto(`${baseURL}/heic-to-jpg`);
+  await expect(page.getByRole('heading', { name: 'Drop HEIC files here' })).toBeVisible();
+  // Playwright does not see inside <noscript>, so the notice is checked in the source.
+  expect(await page.content()).toContain('needs JavaScript turned on');
+});
+
+test('about and contact are reachable, and contact goes to the project', async ({ page }) => {
+  await page.goto('/heic-to-jpg');
+  await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'About' }).click();
+  await expect(page.getByRole('heading', { name: 'About', exact: true })).toBeInViewport();
+  // Straight after the first jump: with smooth scrolling, this second one got lost.
+  await page.getByRole('link', { name: 'Contact' }).click();
+  await expect(page.getByRole('heading', { name: 'Contact', exact: true })).toBeInViewport();
+  expect(await page.getByRole('link', { name: 'Report a problem' }).getAttribute('href')).toContain('github.com/ilya496/converter/issues/new');
+});
+
+test('works offline after a visit, including engines used before', async ({ browser, baseURL, browserName }) => {
+  test.skip(browserName === 'firefox', 'Playwright cannot switch service workers offline in Firefox');
+  const context = await browser.newContext({ serviceWorkers: 'allow' });
+  const page = await context.newPage();
+  const convert = async () => {
+    await add(page, 'clip.avi');
+    await pick(page, 'mp4');
+    await page.getByTestId('convert-video').click();
+    await expect(page.getByTestId('download-video')).toBeVisible({ timeout: 40_000 });
+  };
+  await page.goto(baseURL!);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await convert();
+  await context.setOffline(true);
+  page.on('dialog', (d) => d.accept());
+  await page.goto(`${baseURL}/avi-to-mp4`);
+  await expect(page.getByRole('heading', { name: 'AVI files' })).toBeVisible();
+  await convert();
+});
+
+test('a host without special headers gets the fast engine from the second page view', async ({ browser, browserName }) => {
+  test.skip(browserName === 'firefox', 'Playwright cannot open such pages in Firefox');
+  const { serve } = await import('../scripts/serve.mjs');
+  const server = await serve('dist', 4177, true);
+  const page = await (await browser.newContext({ serviceWorkers: 'allow' })).newPage();
+  await page.goto('http://localhost:4177/');
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(false);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+  await page.close();
+  server.close();
+});

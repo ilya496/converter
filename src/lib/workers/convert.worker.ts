@@ -5,6 +5,12 @@ const post = (r: Reply) => self.postMessage(r);
 const report: Report = (stage, progress = null) => post({ type: 'progress', stage, progress });
 
 self.onmessage = async ({ data }: MessageEvent<Payload>) => {
+  if (data.op === 'warm') {
+    if (data.image) void import('./image.ts');
+    if (data.heic) void import('heic-to/csp');
+    if (data.data) void import('./data.ts');
+    return;
+  }
   try {
     const result = await run(data);
     post({ type: 'done', ...result });
@@ -15,7 +21,7 @@ self.onmessage = async ({ data }: MessageEvent<Payload>) => {
   }
 };
 
-async function run(p: Payload) {
+async function run(p: Exclude<Payload, { op: 'warm' }>) {
   switch (p.op) {
     case 'image': return (await import('./image.ts')).convertImage(p, report);
     case 'imagesToPdf': return (await import('./image.ts')).imagesToPdf(p, report);

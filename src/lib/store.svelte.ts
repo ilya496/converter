@@ -1,6 +1,7 @@
 import { detect, sniffText } from './detect.ts';
-import { convert } from './engines/run.ts';
+import { convert, warmUp } from './engines/run.ts';
 import { defaultTarget, FORMATS, groupOf, TARGETS, targetsFor, canResave, type GroupKey } from './formats.ts';
+import { route } from './route.svelte.ts';
 import { settingsFor, withDefaults } from './settings.ts';
 import { ConvertError, isAbort, type OutFile, type Settings, type Source } from './types.ts';
 
@@ -46,8 +47,12 @@ export class Item {
 export interface Rejected { id: number; name: string; reason: string; hint?: string }
 
 const ORDER: GroupKey[] = ['image', 'gif', 'video', 'audio', 'pdf', 'document', 'data'];
-const MEDIA_LIMIT = 1;
-const LIGHT_LIMIT = Math.max(2, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2)));
+const cores = navigator.hardwareConcurrency || 4;
+const lowMemory = ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
+/** Images, documents and data run side by side. Video uses every core by itself, so it goes one at a time. */
+const LIGHT_LIMIT = lowMemory ? 2 : Math.max(2, Math.min(12, Math.floor(cores / 2)));
+/** Opened photos take far more memory than their files do. Beyond four at once, their total size is limited. */
+const LIGHT_BYTES = 60e6;
 
 class Store {
   items = $state<Item[]>([]);
@@ -57,8 +62,6 @@ class Store {
   /** Chosen target and settings, kept per group so switching formats does not lose them. */
   targets = $state<Partial<Record<GroupKey, string>>>({});
   values = $state<Record<string, Settings>>({});
-  /** Set by pages such as /heic-to-jpg. */
-  preset = $state<{ from: string; to: string } | null>(null);
   /** Read out by screen readers. */
   announcement = $state('');
 
@@ -85,6 +88,7 @@ class Store {
     for (const item of added) this.chooseTarget(item);
     this.items.push(...added);
     for (const item of added) void makeThumb(item);
+    void warmUp(added.map((i) => i.format));
     this.announcement = added.length ? `${added.length} ${added.length === 1 ? 'file' : 'files'} added` : 'No files were added';
   }
 
@@ -96,7 +100,7 @@ class Store {
   private chooseTarget(item: Item) {
     const g = item.group;
     if (this.targets[g]) return;
-    const to = this.preset?.to;
+    const to = route.pair?.to;
     this.targets[g] = to && targetsFor(item.format).includes(to) ? to : defaultTarget(item.format);
   }
 
@@ -159,10 +163,14 @@ class Store {
 
   private pump() {
     const heavy = (j: Job) => j.group === 'video' || j.group === 'audio' || (j.group === 'gif' && !['png', 'jpg'].includes(j.target));
+    const bytes = (j: Job) => j.items.reduce((n, i) => n + i.file.size, 0);
     for (const job of this.jobs) {
       if (job.status !== 'queued') continue;
-      const running = this.jobs.filter((j) => j.status === 'running' && heavy(j) === heavy(job)).length;
-      if (running < (heavy(job) ? MEDIA_LIMIT : LIGHT_LIMIT)) void this.run(job);
+      const running = this.jobs.filter((j) => j.status === 'running' && heavy(j) === heavy(job));
+      const fits = heavy(job)
+        ? running.length === 0
+        : running.length < Math.min(4, LIGHT_LIMIT) || (running.length < LIGHT_LIMIT && running.reduce((n, j) => n + bytes(j), bytes(job)) <= LIGHT_BYTES);
+      if (fits) void this.run(job);
     }
   }
 

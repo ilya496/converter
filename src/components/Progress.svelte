@@ -3,7 +3,7 @@
 </script>
 
 <div class="track" role="progressbar" aria-label={label} aria-valuemin="0" aria-valuemax="100" aria-valuenow={value === null ? undefined : Math.round(value * 100)}>
-  <div class="fill" class:unknown={value === null} style:width={value === null ? undefined : `${Math.max(2, value * 100)}%`}></div>
+  <div class={['fill', { unknown: value === null }]} style:width={value === null ? undefined : `${Math.max(2, value * 100)}%`}></div>
 </div>
 
 <style>

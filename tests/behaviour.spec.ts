@@ -145,7 +145,7 @@ test('video settings: smaller resolution and no sound', async ({ page }) => {
 });
 
 test('cancel stops work, and the file can be converted again', async ({ page }) => {
-  await page.route('**/ffmpeg-core*.wasm', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
+  await page.route('**/ffmpeg*.bin', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
   await add(page, 'clip.avi', 'clip.wmv');
   await pick(page, 'mp4');
   await page.getByTestId('convert-video').click();
@@ -157,12 +157,12 @@ test('cancel stops work, and the file can be converted again', async ({ page }) 
 });
 
 test('losing the connection during the engine download is explained', async ({ page }) => {
-  await page.route('**/ffmpeg-core*.wasm', (r) => r.abort());
+  await page.route('**/ffmpeg*.bin', (r) => r.abort());
   await add(page, 'clip.avi');
   await pick(page, 'mp4');
   await page.getByTestId('convert-video').click();
   await expect(page.locator('.job.error', { hasText: 'Check your internet connection' })).toBeVisible();
-  await page.unroute('**/ffmpeg-core*.wasm');
+  await page.unroute('**/ffmpeg*.bin');
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByTestId('download-video')).toBeVisible({ timeout: 30_000 });
 });
