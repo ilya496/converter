@@ -1,12 +1,14 @@
-/** Two more builds next to dist/: one with a made-up address, one with a made-up ad account as well. Built again when dist/ is newer. */
+/** Three more builds next to dist/, with a made-up address: one plain, one with a made-up ad account, one with made-up statistics. Built again when dist/ is newer. */
 import { execFileSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 
 export const SITE = 'https://converter.example';
 export const CLIENT = 'ca-pub-1234567890123456';
+export const STATS = 'G-TEST123456';
 export const BUILDS = {
-  search: { dir: 'node_modules/.cache/dist-search', env: { VITE_SITE_URL: SITE } },
-  ads: { dir: 'node_modules/.cache/dist-ads', env: { VITE_SITE_URL: SITE, VITE_ADS_CLIENT: CLIENT, VITE_ADS_SLOTS: '1111111111,2222222222' } },
+  search: { dir: 'node_modules/.cache/dist-search', env: { VITE_SITE_URL: SITE, VITE_GA_ID: '' } },
+  ads: { dir: 'node_modules/.cache/dist-ads', env: { VITE_SITE_URL: SITE, VITE_ADS_CLIENT: CLIENT, VITE_ADS_SLOTS: '1111111111,2222222222', VITE_GA_ID: '' } },
+  stats: { dir: 'node_modules/.cache/dist-stats', env: { VITE_SITE_URL: SITE, VITE_GA_ID: STATS } },
 };
 
 export default function setup() {

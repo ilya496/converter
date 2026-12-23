@@ -40,6 +40,14 @@ Each value can also be set as a build variable: `VITE_SITE_URL`, `VITE_ADS_CLIEN
 
 Turning ads on changes two things. The strict security policy has to be opened up for Google's scripts. And only Chrome and Edge on computers keep the multi-threaded ffmpeg, because other browsers do not support the header that allows it next to ads.
 
+## Statistics
+
+Google Analytics is on when `ANALYTICS` in `src/lib/site.ts` (or `VITE_GA_ID`) holds a measurement ID (`G-…`). Every visitor is asked first. Until they allow it, nothing is requested from Google and no cookie is set. "Cookie choices" at the bottom of each page changes the answer.
+
+The site sends two events: `page_view`, and `convert` with `conversion` (such as `heic-to-jpg`) and `result` (`done` or `failed`). File names are never sent. Turn off "Enhanced measurement" for the web stream in Google Analytics: it would count page views twice.
+
+Once ads are on, Google shows its own consent message in Europe. Bring the two questions together then, so that nobody is asked twice.
+
 ## Where things are
 
 | Path | What it does |
@@ -48,7 +56,8 @@ Turning ads on changes two things. The strict security policy has to be opened u
 | `src/lib/settings.ts` | The options shown for each target |
 | `src/lib/pairs.ts` | Popular conversions, search, page titles, advice |
 | `src/lib/guide.ts` | The text under each converter |
-| `src/lib/site.ts` | Name, address, contact and ad settings |
+| `src/lib/site.ts` | Name, address, contact, ad and statistics settings |
+| `src/lib/analytics.ts` | Google Analytics, after the visitor agrees |
 | `src/lib/detect.ts` | Recognises files by content, explains unsupported ones |
 | `src/lib/session.svelte.ts` | Loads the part that handles files, once it is needed |
 | `src/lib/store.svelte.ts` | Files, queue, cancelling, retrying |

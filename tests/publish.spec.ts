@@ -1,14 +1,15 @@
-/** The site as search engines and Google AdSense see it. Uses the extra builds from setup.ts. */
+/** The site as search engines, Google AdSense and Google Analytics see it. Uses the extra builds from setup.ts. */
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { serve } from '../scripts/serve.mjs';
 import { allPairs } from '../src/lib/pairs.ts';
-import { add, pick } from './helpers.ts';
-import { BUILDS, CLIENT, SITE } from './setup.ts';
+import { add, fixture, pick } from './helpers.ts';
+import { BUILDS, CLIENT, SITE, STATS } from './setup.ts';
 
-async function open(dir: string): Promise<{ server: Server; base: string }> {
-  const server = await serve(dir, 0);
+async function open(dir: string, plain = false): Promise<{ server: Server; base: string }> {
+  const server = await serve(dir, 0, plain);
   return { server, base: `http://localhost:${(server.address() as AddressInfo).port}` };
 }
 
@@ -151,5 +152,115 @@ test.describe('ads', () => {
     });
     await page.getByRole('button', { name: 'Privacy choices' }).click();
     expect(await page.evaluate(() => (window as unknown as { reopened: boolean }).reopened)).toBe(true);
+  });
+});
+
+test.describe('statistics', () => {
+  let server: Server, base: string;
+  // Playwright's Firefox cannot open pages with our headers.
+  test.beforeAll(async ({ browserName }) => { ({ server, base } = await open(BUILDS.stats.dir, browserName === 'firefox')); });
+  test.afterAll(() => void server.close());
+
+  /** Stands in for Google's script. Whatever the site hands over stays readable in dataLayer. */
+  async function google(page: Page) {
+    const asked: string[] = [];
+    await page.route(/google/, (r) => {
+      asked.push(r.request().url());
+      return r.fulfill({ contentType: 'text/javascript', headers: { 'Cross-Origin-Resource-Policy': 'cross-origin' }, body: "document.cookie = '_ga=GA1.1.1.1; path=/'; document.cookie = '_ga_TEST123456=GS2.1.1; path=/';" });
+    });
+    return asked;
+  }
+  const sent = (page: Page) => page.evaluate(() => ((window as { dataLayer?: IArguments[] }).dataLayer ?? []).map((a) => [...a] as [string, string, Record<string, string>]));
+  const events = async (page: Page, name: string) => (await sent(page)).filter((e) => e[0] === 'event' && e[1] === name).map((e) => e[2]);
+
+  test('nothing is loaded or stored before a yes, and a no is remembered', async ({ page }) => {
+    const asked = await google(page);
+    await page.goto(`${base}/heic-to-jpg`);
+    const question = page.getByRole('region', { name: 'Allow visitor statistics?' });
+    await expect(question).toBeVisible();
+    const [yes, no] = await Promise.all(['Allow', 'No thanks'].map((name) => question.getByRole('button', { name }).evaluate((b) => { const s = getComputedStyle(b); return [s.backgroundColor, s.color, s.fontSize, b.getBoundingClientRect().width].join(); })));
+    expect(yes).toBe(no);
+    await add(page, 'photo.heic');
+    await pick(page, 'jpg');
+    await page.getByTestId('convert-image').click();
+    await expect(page.getByTestId('download-image')).toBeVisible();
+    await question.getByRole('button', { name: 'No thanks' }).click();
+    await expect(question).toBeHidden();
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await expect(question).toBeHidden();
+    expect(asked).toEqual([]);
+    expect(await sent(page)).toEqual([]);
+    expect(await page.context().cookies()).toEqual([]);
+  });
+
+  test('the question never covers the button for choosing files', async ({ page }) => {
+    for (const [width, height] of [[375, 553], [844, 390], [390, 780], [1280, 720]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${base}/heic-to-jpg`);
+      await page.waitForLoadState('networkidle');
+      const button = (await page.getByRole('button', { name: 'Choose files' }).boundingBox())!;
+      const question = page.getByTestId('consent');
+      if (await question.isVisible()) expect((await question.boundingBox())!.y, `${width}x${height}`).toBeGreaterThan(button.y + button.height);
+      await page.evaluate(() => scrollTo(0, 300));
+      await expect(question, `${width}x${height}`).toBeVisible();
+    }
+  });
+
+  test('after a yes, page views and conversions are counted, without file names', async ({ page, browserName }) => {
+    const asked = await google(page);
+    await page.goto(`${base}/heic-to-jpg?utm_source=friend`);
+    await page.getByRole('button', { name: 'Allow', exact: true }).click();
+    await expect.poll(() => asked).toEqual([`https://www.googletagmanager.com/gtag/js?id=${STATS}`]);
+    expect((await sent(page))[0]).toEqual(['consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }]);
+    expect((await sent(page)).slice(1, 4).map((e) => e[0])).toEqual(['set', 'js', 'config']);
+    expect((await sent(page))[1][1]).toMatchObject({ send_page_view: false, allow_google_signals: false, cookie_expires: 180 * 86_400 });
+
+    await page.getByTestId('file-input').setInputFiles([
+      { name: 'Secret holiday.heic', mimeType: 'image/heic', buffer: readFileSync(fixture('photo.heic')) },
+      { name: 'Secret broken.json', mimeType: 'application/json', buffer: Buffer.from('{"a": 1,, }') },
+    ]);
+    for (const g of ['image', 'data']) await page.getByTestId(`convert-${g}`).click();
+    await expect(page.getByTestId('download-image')).toBeVisible();
+    await expect(page.locator('.job.error')).toBeVisible();
+    expect((await events(page, 'convert')).map((e) => `${e.conversion.replace(/-to-.*/, '')} ${e.result}`).sort()).toEqual(['heic done', 'json failed']);
+
+    // Google's script can watch clicks on links, and the link that saves a file carries its name.
+    await page.evaluate(() => {
+      const clicked: string[] = ((window as unknown as { clicked: string[] }).clicked = []);
+      document.addEventListener('click', (e) => clicked.push((e.target as Element).closest('a')?.download ?? ''), true);
+    });
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-image').click()]);
+    expect(file.suggestedFilename()).toBe('Secret holiday.jpg');
+
+    await page.getByRole('link', { name: 'All conversions' }).last().click();
+    await expect.poll(async () => (await events(page, 'page_view')).map((e) => [e.page_title, e.page_location.replace(base, '')])).toEqual([
+      ['HEIC to JPG converter: free, no upload', '/heic-to-jpg?utm_source=friend'], ['All file conversions | Converter', '/conversions'],
+    ]);
+    expect(JSON.stringify(await sent(page))).not.toMatch(/secret|holiday/i);
+    expect(await page.evaluate(() => (window as unknown as { clicked: string[] }).clicked.filter((name) => name))).toEqual([]);
+    if (browserName === 'chromium') expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+
+    await page.reload();
+    await expect.poll(async () => (await events(page, 'page_view')).length).toBe(1);
+    await expect(page.getByTestId('consent')).toBeHidden();
+  });
+
+  test('the answer can be taken back, which stops the counting and removes the cookies', async ({ page }) => {
+    await google(page);
+    await page.goto(`${base}/privacy`);
+    await expect(page.getByRole('heading', { name: 'Statistics', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Allow', exact: true }).click();
+    await expect.poll(async () => (await page.context().cookies()).length).toBe(2);
+    const before = (await sent(page)).length;
+    await page.getByRole('button', { name: 'Cookie choices' }).click();
+    await expect(page.getByTestId('consent')).toBeFocused();
+    await page.getByRole('button', { name: 'No thanks' }).click();
+    await expect(page.getByRole('button', { name: 'Cookie choices' })).toBeFocused();
+    expect(await page.context().cookies()).toEqual([]);
+    await page.getByRole('link', { name: 'All conversions' }).last().click();
+    await expect(page.getByRole('heading', { level: 1, name: /conversions/i })).toBeVisible();
+    expect(await sent(page)).toHaveLength(before);
+    expect(await page.evaluate((id) => (window as unknown as Record<string, boolean>)[`ga-disable-${id}`], STATS)).toBe(true);
   });
 });

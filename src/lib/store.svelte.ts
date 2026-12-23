@@ -3,6 +3,7 @@ import { convert, warmUp } from './engines/run.ts';
 import { defaultTarget, FORMATS, groupOf, TARGETS, targetsFor, canResave, type GroupKey } from './formats.ts';
 import { route } from './route.svelte.ts';
 import { settingsFor, withDefaults } from './settings.ts';
+import { track } from './track.ts';
 import { ConvertError, isAbort, type OutFile, type Settings, type Source } from './types.ts';
 
 let nextId = 1;
@@ -179,6 +180,7 @@ class Store {
     job.stage = 'Starting';
     job.startedAt = performance.now();
     const label = FORMATS[job.target].label;
+    const count = (result: 'done' | 'failed') => track('convert', { conversion: `${job.items[0].format}-to-${job.target}`, result });
     try {
       const out = await convert(job.items.map((i) => i.source), job.target, job.settings, {
         signal: job.controller.signal,
@@ -193,6 +195,7 @@ class Store {
       job.notes = [...new Set(out.notes)];
       job.took = (performance.now() - job.startedAt) / 1000;
       job.status = 'done';
+      count('done');
       this.announcement = `${job.items[0].file.name} converted to ${label}`;
     } catch (e) {
       if (isAbort(e) || job.controller.signal.aborted) { job.status = 'cancelled'; return; }
@@ -200,6 +203,7 @@ class Store {
       job.error = e instanceof ConvertError ? e.message : `Something went wrong while making the ${label} file.`;
       job.hint = e instanceof ConvertError ? (e.hint ?? '') : 'Try again. If it keeps failing, the file may use a feature this converter does not know.';
       job.status = 'error';
+      count('failed');
       this.announcement = `${job.items[0].file.name} failed. ${job.error}`;
     } finally {
       this.pump();

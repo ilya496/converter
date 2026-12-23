@@ -6,9 +6,8 @@ export function save({ blob, name }: OutFile) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
-  document.body.append(a);
+  // Never added to the page, where scripts that watch clicks on links could read the file's name.
   a.click();
-  a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }
 

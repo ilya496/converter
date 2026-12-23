@@ -2,7 +2,6 @@
   import DropZone from './components/DropZone.svelte';
   import Finder from './components/Finder.svelte';
   import Icon from './components/Icon.svelte';
-  import { pairTitle } from './lib/pairs.ts';
   import { onLinkClick, route } from './lib/route.svelte.ts';
   import { session } from './lib/session.svelte.ts';
   import { SITE } from './lib/site.ts';
@@ -20,15 +19,7 @@
   });
 
   // The tab title shows progress, so people can work elsewhere while a long video converts.
-  const name = $derived.by(() => {
-    switch (route.kind) {
-      case 'pair': return pairTitle(route.pair!);
-      case 'conversions': return `All file conversions | ${SITE.name}`;
-      case 'privacy': return `Privacy | ${SITE.name}`;
-      case 'missing': return `Page not found | ${SITE.name}`;
-    }
-    return `Free file converter without uploads | ${SITE.name}`;
-  });
+  const name = $derived(route.title);
   let wasActive = false;
   let finished = $state(false);
   $effect(() => {

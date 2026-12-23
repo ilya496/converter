@@ -1,4 +1,5 @@
-import { findPair, type Pair } from './pairs.ts';
+import { findPair, pairTitle, type Pair } from './pairs.ts';
+import { SITE } from './site.ts';
 
 /** Pages that are only text, without a converter. */
 const TEXTS = ['conversions', 'privacy'] as const;
@@ -11,6 +12,15 @@ class Route {
   kind: 'home' | 'pair' | (typeof TEXTS)[number] | 'missing' = $derived(!this.slug ? 'home' : this.pair ? 'pair' : (TEXTS.find((t) => t === this.slug) ?? 'missing'));
   /** The page has a place for files. */
   tool = $derived(this.kind === 'home' || this.kind === 'pair');
+  title = $derived.by(() => {
+    switch (this.kind) {
+      case 'pair': return pairTitle(this.pair!);
+      case 'conversions': return `All file conversions | ${SITE.name}`;
+      case 'privacy': return `Privacy | ${SITE.name}`;
+      case 'missing': return `Page not found | ${SITE.name}`;
+    }
+    return `Free file converter without uploads | ${SITE.name}`;
+  });
   constructor() {
     if (typeof window !== 'undefined') addEventListener('popstate', () => (this.slug = read()));
   }

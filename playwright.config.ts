@@ -14,7 +14,11 @@ export default defineConfig({
   workers: 8,
   timeout: 60_000,
   reporter: 'list',
-  use: { baseURL: `http://localhost:${PORT}`, acceptDownloads: true, serviceWorkers: 'block' },
+  use: {
+    baseURL: `http://localhost:${PORT}`, acceptDownloads: true, serviceWorkers: 'block',
+    // The question about statistics is already answered, so it is not in the way. publish.spec.ts tests it.
+    storageState: { cookies: [], origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: 'statistics', value: JSON.stringify({ ok: false, at: Date.now() }) }] }] },
+  },
   // Firefox is opt-in: npx playwright install firefox && BROWSER=firefox npm test
   projects: [
     firefox

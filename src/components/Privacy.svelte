@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ADS, adsLive, SITE } from '../lib/site.ts';
+  import { ADS, adsLive, ANALYTICS, SITE } from '../lib/site.ts';
 </script>
 
 <article>
@@ -11,7 +11,17 @@
 
   <h2>What is stored on your device</h2>
   <p>Your browser keeps a copy of the website itself, so that it opens faster and works offline. That copy never contains your files. You can delete it by clearing this site’s data in your browser settings.</p>
-  <p>{SITE.name} does not set cookies of its own, has no accounts and does not measure what you do here.</p>
+  {#if ANALYTICS}
+    <p>It also remembers your answer to the question about statistics, for 180 days. Cookies are only set if you allow them, as described below. {SITE.name} has no accounts.</p>
+
+    <h2>Statistics</h2>
+    <p>If you allow it, this site uses Google Analytics to learn how many people visit and what they convert. Until you allow it, nothing is requested from Google Analytics and it sets no cookies.</p>
+    <p>Google Analytics then receives the pages you open here, the site that brought you, your browser, device type, language and rough location, and for each conversion the two formats and whether it worked, for example “HEIC to JPG, done”. It never receives your files, their names or what is in them. Your IP address reaches Google with each message, as with any website.</p>
+    <p>It recognizes a returning browser by two cookies, “_ga” and “_ga_{ANALYTICS.slice(2)}”, which last up to 180 days after your last visit. Google keeps the details of single visits for up to 14 months and may process them in the United States. The advertising features of Google Analytics are turned off here. Read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites that use its services</a>.</p>
+    <p>The legal basis is your consent. You can take it back at any time with “Cookie choices” at the bottom of the page, which stops the counting and deletes the cookies. The converter works the same either way.</p>
+  {:else}
+    <p>{SITE.name} does not set cookies of its own, has no accounts and does not measure what you do here.</p>
+  {/if}
 
   <h2>Delivering the website</h2>
   <p>The website is delivered by <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>. Like any web host, it receives your IP address, your browser type and the address of the page you open. It uses them to send you the page and to protect the site from attacks.</p>
@@ -28,7 +38,7 @@
   <p>The buttons in the Contact section open a form on <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>. What you write there is public.{#if SITE.email}{' '}If you write to {SITE.email}, your message and address are used only to answer you.{/if}</p>
 
   <h2>Your rights</h2>
-  <p>Depending on where you live, you may have the right to see, correct or delete data about you, or to complain to your data protection authority. This site holds no such data unless you have written to it.</p>
+  <p>Depending on where you live, you may have the right to see, correct or delete data about you, or to complain to your data protection authority. {ANALYTICS ? 'This site only holds such data if you allowed statistics or have written to it.' : 'This site holds no such data unless you have written to it.'}</p>
   <p>{#if SITE.owner}This site is run by {SITE.owner}.{' '}{/if}{#if SITE.email}Questions about privacy: <a href="mailto:{SITE.email}">{SITE.email}</a>.{:else}For questions about privacy, use the Contact section below.{/if}</p>
   <p class="muted">Last changed on 23 December 2026.</p>
 </article>

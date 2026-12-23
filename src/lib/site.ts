@@ -23,3 +23,6 @@ export const ADS = {
   slots: (env.VITE_ADS_SLOTS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
 };
 export const adsLive = ADS.client !== '' && ADS.slots.length > 0;
+
+/** Google Analytics measurement ID (G-…). Empty means no statistics, no cookies and no question about them. */
+export const ANALYTICS = env.VITE_GA_ID ?? 'G-DGE5VC988J';

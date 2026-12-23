@@ -1,7 +1,7 @@
 <script lang="ts">
   /** Everything below the converter. It is plain text and links, so visitors get it as finished HTML without its script. */
   import { route } from '../lib/route.svelte.ts';
-  import { adsLive, SITE } from '../lib/site.ts';
+  import { adsLive, ANALYTICS, SITE } from '../lib/site.ts';
   import AdSlot from './AdSlot.svelte';
   import Conversions from './Conversions.svelte';
   import Guide from './Guide.svelte';
@@ -32,6 +32,7 @@
     <a href="/conversions">All conversions</a>
     <a href="/privacy">Privacy</a>
     {#if adsLive}<button data-privacy-choices>Privacy choices</button>{/if}
+    {#if ANALYTICS}<button data-cookie-choices>Cookie choices</button>{/if}
     <a href={SITE.repo}>Source code</a>
   </footer>
 </div>
