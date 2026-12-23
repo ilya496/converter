@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ADS, SITE } from '../lib/site.ts';
+  import { ADS, adsLive, SITE } from '../lib/site.ts';
 </script>
 
 <article>
@@ -18,7 +18,7 @@
 
   {#if ADS.client}
     <h2>Ads</h2>
-    <p>Ads pay for this site. They come from Google AdSense. This site never passes your files or their names to Google.</p>
+    <p>{adsLive ? 'Ads pay for this site. They come from Google AdSense.' : 'There are no ads on this site yet. When there are, they will come from Google AdSense, and the following will apply.'} This site never passes your files or their names to Google.</p>
     <p>Google and its partners may store and read cookies on your device, and may use your IP address and similar identifiers, to show ads, limit how often you see them and measure how well they work. They may also use your visits to this and other websites to choose ads for you.</p>
     <p>In the European Economic Area, the United Kingdom and Switzerland, you are asked before personalized ads are shown. You can change your answer at any time with “Privacy choices” at the bottom of the page.</p>
     <p>Read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites that use its services</a>, or turn off personalized ads in <a href="https://myadcenter.google.com/">Google’s My Ad Center</a>.</p>

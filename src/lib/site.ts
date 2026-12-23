@@ -19,7 +19,7 @@ export const SITE = {
  * 2. slots: ad unit numbers, once Google has approved the site. This turns the ads on.
  */
 export const ADS = {
-  client: env.VITE_ADS_CLIENT ?? '',
+  client: env.VITE_ADS_CLIENT ?? 'ca-pub-5327807312804849',
   slots: (env.VITE_ADS_SLOTS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
 };
 export const adsLive = ADS.client !== '' && ADS.slots.length > 0;
