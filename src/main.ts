@@ -11,7 +11,7 @@ else {
   document.head.querySelector('title')?.remove();
   target.replaceChildren();
   mount(App, { target });
-  void import('./rest.ts').then((m) => m.showRest());
+  void import('./rest.ts').then((m) => m.showRest()).catch(() => {});
 }
 
 if (import.meta.env.PROD)

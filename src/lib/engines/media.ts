@@ -59,11 +59,13 @@ async function native(src: Source, target: string, s: Settings, ctx: Ctx): Promi
       default: return new mb.OggOutputFormat();
     }
   })();
-  if (target === 'mp3' && !(await mb.canEncodeAudio('mp3'))) (await import('@mediabunny/mp3-encoder')).registerMp3Encoder();
+  await fillIn(target);
 
   const lossy = audioOnly && !['wav', 'flac'].includes(target);
   const reencode = !audioOnly && s.vquality !== 'original';
   const limit = Number(s.height ?? 0);
+  // Opus fits into MP4 too, but many players and older iPhones stay silent then.
+  const speaks = audio && ['mp4', 'mov'].includes(target) && !['aac', 'mp3'].includes((await audio.getCodec()) ?? '');
   const conversion: ConversionType = await mb.Conversion.init({
     input,
     output: new mb.Output({ format, target: new mb.BufferTarget() }),
@@ -81,7 +83,7 @@ async function native(src: Source, target: string, s: Settings, ctx: Ctx): Promi
       };
     },
     audio: s.mute ? { discard: true } : {
-      ...(target === 'ogg' ? { codec: 'vorbis' as const } : target === 'opus' ? { codec: 'opus' as const } : target === 'm4a' ? { codec: 'aac' as const } : target === 'wav' ? { codec: 'pcm-s16' as const } : {}),
+      ...(target === 'ogg' ? { codec: 'vorbis' as const } : target === 'opus' ? { codec: 'opus' as const } : target === 'm4a' || speaks ? { codec: 'aac' as const } : target === 'wav' ? { codec: 'pcm-s16' as const } : {}),
       ...(lossy ? { bitrate: Number(s.bitrate ?? 192) * 1000 } : {}),
     },
   });
@@ -102,6 +104,13 @@ async function native(src: Source, target: string, s: Settings, ctx: Ctx): Promi
   } finally {
     ctx.signal.removeEventListener('abort', cancel);
   }
+}
+
+/** No browser makes MP3, and some do not make AAC. Small encoders take over there. */
+export async function fillIn(target: string) {
+  const { canEncodeAudio } = await import('mediabunny');
+  if (target === 'mp3' && !(await canEncodeAudio('mp3'))) (await import('@mediabunny/mp3-encoder')).registerMp3Encoder();
+  if (['mp4', 'mov', 'm4a', 'mkv', 'aac'].includes(target) && !(await canEncodeAudio('aac'))) (await import('@mediabunny/aac-encoder')).registerAacEncoder();
 }
 
 // ---------- ffmpeg compiled to WebAssembly: slower, but reads nearly everything ----------
@@ -216,13 +225,16 @@ export function ffmpegArgs(target: string, s: Settings, from: string): string[] 
 
 const seconds = (t: string) => t.split(':').reduce((n, x) => n * 60 + Number(x), 0);
 
-async function viaFfmpeg(src: Source, target: string, s: Settings, ctx: Ctx): Promise<Blob> {
+/** Other arguments than the usual ones for a format: what comes before the input, what comes after, and the length of the result. */
+export interface Custom { before: string[]; after: string[]; length: number; /** Length of the result, for the progress, when it is not cut off at `length`. */ total?: number }
+
+export async function viaFfmpeg(src: Source, target: string, s: Settings, ctx: Ctx, custom?: Custom): Promise<Blob> {
   const ff = await getEngine(ctx);
   const stop = () => { ff.terminate(); engine = null; };
   ctx.signal.addEventListener('abort', stop);
   const log: string[] = [];
   let duration = 0;
-  const clip = Number(s.length ?? 0);
+  const clip = custom?.length ?? Number(s.length ?? 0);
   const onLog = ({ message }: { message: string }) => {
     log.push(message);
     if (log.length > 60) log.shift();
@@ -231,7 +243,7 @@ async function viaFfmpeg(src: Source, target: string, s: Settings, ctx: Ctx): Pr
   };
   /** time is how much of the result exists so far, in microseconds. */
   const onProgress = ({ time }: { time: number }) => {
-    const total = clip ? Math.min(clip, duration || clip) : duration;
+    const total = custom?.total ?? (clip ? Math.min(clip, duration || clip) : duration);
     if (total && time > 0) ctx.report('Converting', Math.min(1, time / 1e6 / total));
   };
   ff.on('log', onLog);
@@ -244,7 +256,7 @@ async function viaFfmpeg(src: Source, target: string, s: Settings, ctx: Ctx): Pr
     ctx.report('Converting');
     await ff.createDir('/in');
     await ff.mount('WORKERFS' as never, { blobs: [{ name: input, data: src.file }] }, '/in');
-    const code = await ff.exec(['-hide_banner', '-y', '-i', `/in/${input}`, ...(clip ? ['-t', String(clip)] : []), ...ffmpegArgs(target, s, src.format), output]);
+    const code = await ff.exec(['-hide_banner', '-y', ...(custom?.before ?? []), '-i', `/in/${input}`, ...(clip ? ['-t', String(clip)] : []), ...(custom?.after ?? ffmpegArgs(target, s, src.format)), output]);
     const text = log.join('\n');
     if (code !== 0) {
       console.warn(text);

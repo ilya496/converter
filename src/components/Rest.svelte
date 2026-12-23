@@ -7,10 +7,12 @@
   import Guide from './Guide.svelte';
   import Info from './Info.svelte';
   import Privacy from './Privacy.svelte';
+  import ToolGuide from './ToolGuide.svelte';
 </script>
 
 <div class="page">
   {#if route.kind === 'pair'}<Guide pair={route.pair!} />
+  {:else if route.tool}<ToolGuide tool={route.tool} />
   {:else if route.kind !== 'home'}
     <main>
       {#if route.kind === 'conversions'}<Conversions />
@@ -24,11 +26,12 @@
     </main>
   {/if}
 
-  {#snippet ad()}{#if route.kind === 'home' || route.kind === 'pair'}<AdSlot index={route.kind === 'home' ? 0 : 1} />{/if}{/snippet}
+  {#snippet ad()}{#if route.converts || route.tool}<AdSlot index={route.kind === 'home' ? 0 : 1} />{/if}{/snippet}
   <Info {ad} />
 
   <footer>
     <a href="/">Home</a>
+    <a href="/#tools">Tools</a>
     <a href="/conversions">All conversions</a>
     <a href="/privacy">Privacy</a>
     {#if adsLive}<button data-privacy-choices>Privacy choices</button>{/if}

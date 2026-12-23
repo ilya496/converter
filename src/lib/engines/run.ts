@@ -8,7 +8,7 @@ const idle: Worker[] = [];
 const newWorker = () => new Worker(new URL('../workers/convert.worker.ts', import.meta.url), { type: 'module' });
 
 /** One job per worker. Cancelling ends the worker, which stops the work at once whatever it was doing. */
-function inWorker(payload: Payload, ctx: Ctx, transfer: Transferable[] = []): Promise<WorkerResult> {
+export function inWorker(payload: Payload, ctx: Ctx, transfer: Transferable[] = []): Promise<WorkerResult> {
   if (ctx.signal.aborted) return Promise.reject(aborted());
   const worker = idle.pop() ?? newWorker();
   return new Promise((resolve, reject) => {

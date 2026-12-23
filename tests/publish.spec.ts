@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { serve } from '../scripts/serve.mjs';
 import { EXTRA, pieces } from '../src/lib/extra.ts';
+import { TOOLS } from '../src/lib/tools.ts';
 import { allPairs } from '../src/lib/pairs.ts';
 import { add, fixture, pick } from './helpers.ts';
 import { BUILDS, CLIENT, SITE, STATS } from './setup.ts';
@@ -24,7 +25,7 @@ test.describe('search engines', () => {
   test('every page in the sitemap describes itself, once', async () => {
     expect(await (await get('/robots.txt')).text()).toContain(`Sitemap: ${SITE}/sitemap.xml`);
     const urls = one(await (await get('/sitemap.xml')).text(), /<loc>(.*?)<\/loc>/g);
-    expect(urls).toHaveLength(allPairs().length + 3);
+    expect(urls).toHaveLength(allPairs().length + TOOLS.length + 3);
     const titles = new Set(), descriptions = new Set();
     for (const url of urls) {
       const res = await get(url.replace(SITE, ''));

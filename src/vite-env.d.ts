@@ -4,3 +4,5 @@ declare module '*?packed' {
   /** Bytes to download. */
   export const size: number;
 }
+declare const __OCR__: string;
+declare module '*.weights?url' { const url: string; export default url; }

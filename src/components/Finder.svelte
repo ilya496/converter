@@ -2,11 +2,13 @@
   import { FORMATS } from '../lib/formats.ts';
   import { allPairs, POPULAR, searchPairs, type Pair } from '../lib/pairs.ts';
   import FormatTag from './FormatTag.svelte';
+  import { searchTools } from '../lib/tools.ts';
   import Icon from './Icon.svelte';
 
   let { pair }: { pair: Pair | null } = $props();
   let query = $state('');
   const found = $derived(searchPairs(query));
+  const tools = $derived(searchTools(query));
   const LIMIT = 24;
 
   const related = $derived.by(() => {
@@ -36,11 +38,14 @@
   </div>
 
   {#if query.trim()}
+    {#if tools.length}
+      <ul class="results">{#each tools as t (t.slug)}<li><a href="/{t.slug}"><span class="flag" style:background="var(--{t.kind})"></span>{t.name}</a></li>{/each}</ul>
+    {/if}
     {#if found.length}
       <ul class="results">{#each found.slice(0, LIMIT) as p (p.slug)}{@render link(p)}{/each}</ul>
       {#if found.length > LIMIT}<p class="muted">{found.length - LIMIT} more. Type the format you want to narrow it down.</p>{/if}
-    {:else}
-      <p class="muted">No conversion matches “{query.trim()}”. Try a file ending, such as heic, mov or csv.</p>
+    {:else if !tools.length}
+      <p class="muted">Nothing matches “{query.trim()}”. Try a file ending, such as heic, mov or csv.</p>
     {/if}
   {:else if pair}
     {#each related as g (g.title)}
@@ -74,5 +79,6 @@
   .arrow { display: inline-flex; color: var(--muted); }
   a:hover .arrow { color: inherit; }
   .all { display: inline-flex; min-height: 2.75rem; padding: 0; border: 0; text-decoration: underline; }
+  .flag { width: 0.8rem; height: 0.8rem; clip-path: polygon(0 0, 60% 0, 100% 40%, 100% 100%, 0 100%); }
   .muted { color: var(--muted); }
 </style>

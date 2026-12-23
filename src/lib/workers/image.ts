@@ -4,11 +4,11 @@ import type { Payload, Report, WorkerResult } from './shared.ts';
 import { isDisplayP3, p3ToSrgb } from './wide.ts';
 
 type Input = { file: File; bitmap?: ImageBitmap; format: string };
-type Canvas = OffscreenCanvas;
+export type Canvas = OffscreenCanvas;
 
-const MAX_SIDE = 16384;
+export const MAX_SIDE = 16384;
 
-async function decode({ file, bitmap, format }: Input): Promise<{ image: ImageBitmap; notes: string[] }> {
+export async function decode({ file, bitmap, format }: Input): Promise<{ image: ImageBitmap; notes: string[] }> {
   if (bitmap) return { image: bitmap, notes: [] };
   try {
     if (format === 'heic') {
@@ -59,9 +59,9 @@ function draw(image: ImageBitmap, longest: number, white: boolean): Canvas {
   return canvas;
 }
 
-const pixels = (canvas: Canvas) => canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+export const pixels = (canvas: Canvas) => canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
 
-function hasTransparency(canvas: Canvas): boolean {
+export function hasTransparency(canvas: Canvas): boolean {
   const { data } = pixels(canvas);
   for (let i = 3; i < data.length; i += 4) if (data[i] < 250) return true;
   return false;
@@ -87,7 +87,7 @@ export async function convertImage(p: Extract<Payload, { op: 'image' }>, report:
 
 let avif: ReturnType<typeof import('@jsquash/avif/codec/enc/avif_enc.js').default> | undefined;
 
-async function encode(canvas: Canvas, target: string, q: number): Promise<Blob> {
+export async function encode(canvas: Canvas, target: string, q: number): Promise<Blob> {
   const mime = FORMATS[target].mime;
   switch (target) {
     case 'jpg':
@@ -206,7 +206,7 @@ function uprightJpeg(b: Uint8Array): boolean {
 }
 
 export async function imagesToPdf(p: Extract<Payload, { op: 'imagesToPdf' }>, report: Report): Promise<WorkerResult> {
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument } = await import('@cantoo/pdf-lib');
   const pdf = await PDFDocument.create();
   const notes: string[] = [];
   const paper = PAPER[String(p.settings.paper)];

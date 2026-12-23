@@ -96,7 +96,7 @@ test('scanned PDF to text explains what to do instead', async ({ page }) => {
   await add(page, 'scan.pdf');
   await pick(page, 'docx');
   await page.getByTestId('convert-pdf').click();
-  await expect(page.locator('.job.error', { hasText: 'Convert it to JPG or PNG instead' })).toBeVisible();
+  await expect(page.locator('.job.error', { hasText: 'The tool “Image to text” can read it' })).toBeVisible();
 });
 
 test('PDF to Markdown keeps headings, wrapped paragraphs and list items apart', async ({ page }) => {
@@ -197,7 +197,7 @@ test('search finds conversions', async ({ page }) => {
   await page.getByPlaceholder('Find one').fill('jpeg pdf');
   await expect(page.locator('.results a').first()).toHaveAttribute('href', '/jpg-to-pdf');
   await page.getByPlaceholder('Find one').fill('qqq');
-  await expect(page.getByText('No conversion matches')).toBeVisible();
+  await expect(page.getByText('Nothing matches')).toBeVisible();
 });
 
 test('pasted text is recognised', async ({ page }) => {

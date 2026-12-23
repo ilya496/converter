@@ -7,16 +7,16 @@
   <p class="lead">Your files never leave your device. This page explains that, and the few things that do involve other companies.</p>
 
   <h2>Your files</h2>
-  <p>Files are opened, converted and saved by your own browser. They are not sent to this site or to anyone else, so nobody here can see, store or recover them. They are gone from the page as soon as you close it.</p>
+  <p>Files are opened, converted and saved by your own browser. They are not sent to this site or to anyone else, so nobody here can see, store or recover them. They are gone from the page as soon as you close it. The same goes for signatures you draw and passwords you type to open a PDF.</p>
 
   <h2>What is stored on your device</h2>
   <p>Your browser keeps a copy of the website itself, so that it opens faster and works offline. That copy never contains your files. You can delete it by clearing this site’s data in your browser settings.</p>
   {#if ANALYTICS}
-    <p>It also remembers your answer to the question about statistics, for 180 days. Cookies are only set if you allow them, as described below. {SITE.name} has no accounts.</p>
+    <p>It also remembers your answer to the question about statistics, for 180 days. If you ask the signing tool to remember your signature, that picture is kept here too, until you remove it. Cookies are only set if you allow them, as described below. {SITE.name} has no accounts.</p>
 
     <h2>Statistics</h2>
     <p>If you allow it, this site uses Google Analytics to learn how many people visit and what they convert. Until you allow it, nothing is requested from Google Analytics and it sets no cookies.</p>
-    <p>Google Analytics then receives the pages you open here, the site that brought you, your browser, device type, language and rough location, and for each conversion the two formats and whether it worked, for example “HEIC to JPG, done”. It never receives your files, their names or what is in them. Your IP address reaches Google with each message, as with any website.</p>
+    <p>Google Analytics then receives the pages you open here, the site that brought you, your browser, device type, language and rough location, and for each conversion or tool its name, the formats and whether it worked, for example “HEIC to JPG, done”. It never receives your files, their names or what is in them. Your IP address reaches Google with each message, as with any website.</p>
     <p>It recognizes a returning browser by two cookies, “_ga” and “_ga_{ANALYTICS.slice(2)}”, which last up to 180 days after your last visit. Google keeps the details of single visits for up to 14 months and may process them in the United States. The advertising features of Google Analytics are turned off here. Read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites that use its services</a>.</p>
     <p>The legal basis is your consent. You can take it back at any time with “Cookie choices” at the bottom of the page, which stops the counting and deletes the cookies. The converter works the same either way.</p>
   {:else}

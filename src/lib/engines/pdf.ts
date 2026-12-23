@@ -3,18 +3,24 @@ import type { TextItem } from 'pdfjs-dist/types/src/display/api';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { aborted, ConvertError, type Ctx, type Output, type Settings, type Source } from '../types.ts';
 
-async function open(file: File): Promise<PDFDocumentProxy> {
+/** The file needs a password, or a different one than it was given. */
+export class LockedError extends ConvertError {
+  constructor(public wrong: boolean) {
+    super('This PDF is locked with a password.', 'The tool “Split PDF” opens it with the password and saves a copy without one. Then add that copy.');
+  }
+}
+
+export async function open(file: Blob, password?: string): Promise<PDFDocumentProxy> {
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
   const root = `${import.meta.env.BASE_URL}${__PDFJS__}/`;
   try {
     return await pdfjs.getDocument({
-      data: await file.arrayBuffer(), cMapUrl: `${root}cmaps/`, cMapPacked: true,
+      data: await file.arrayBuffer(), password, cMapUrl: `${root}cmaps/`, cMapPacked: true,
       standardFontDataUrl: `${root}standard_fonts/`, wasmUrl: `${root}wasm/`, iccUrl: `${root}iccs/`,
     }).promise;
   } catch (e) {
-    if ((e as Error).name === 'PasswordException')
-      throw new ConvertError('This PDF is locked with a password.', 'Open it in a PDF reader, save or print it to a new PDF without the password, then add that one.');
+    if ((e as Error).name === 'PasswordException') throw new LockedError((e as { code?: number }).code === 2);
     console.warn(e);
     throw new ConvertError('This PDF could not be opened.', 'It may be damaged or only partly downloaded. Try downloading it again.');
   }
@@ -93,7 +99,7 @@ export async function pdfToHtml(file: File, ctx: Ctx): Promise<string> {
   }
   const real = lines.filter((l) => l.text.trim());
   if (!real.length)
-    throw new ConvertError('This PDF has no text in it. It is probably a scan or a set of pictures.', 'Convert it to JPG or PNG instead to get the pages as images.');
+    throw new ConvertError('This PDF has no text in it. It is probably a scan or a set of pictures.', 'The tool “Image to text” can read it. Or convert it to JPG or PNG to get the pages as pictures.');
 
   // The size most characters are set in is the body text; clearly larger lines are headings.
   const weight = new Map<number, number>();

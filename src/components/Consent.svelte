@@ -46,7 +46,7 @@
 {#if visible}
   <section aria-labelledby="consent-title" tabindex="-1" bind:this={box} bind:offsetHeight={height} data-testid="consent">
     <h2 id="consent-title">Allow visitor statistics?</h2>
-    <p>If you allow it, Google Analytics uses cookies to count visits and which conversions are used. It never gets your files or their names. <a href="/privacy">Details</a></p>
+    <p>If you allow it, Google Analytics uses cookies to count visits and which conversions and tools are used. It never gets your files or their names. <a href="/privacy">Details</a></p>
     <div>
       <button class="btn small" onclick={() => choose(true)}>Allow</button>
       <button class="btn small" onclick={() => choose(false)}>No thanks</button>

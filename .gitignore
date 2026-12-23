@@ -4,8 +4,9 @@ dist
 .vite
 *.tsbuildinfo
 
-# Copied from pdfjs-dist by vite.config.ts
+# Copied from node_modules by vite.config.ts
 public/pdfjs-*
+public/ocr-*
 
 # Test output
 test-results

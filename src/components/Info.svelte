@@ -30,8 +30,9 @@
     <div>
       <h3>Open source</h3>
       <p>
-        The code is <a href={SITE.repo}>on GitHub</a> under the MIT license. Video and audio use <a href="https://github.com/ffmpegwasm/ffmpeg.wasm">FFmpeg</a> (GPL)
-        and iPhone photos use <a href="https://github.com/hoppergee/heic-to">heic-to</a> (LGPL).
+        The code is <a href={SITE.repo}>on GitHub</a> under the MIT license. Video and audio use <a href="https://github.com/ffmpegwasm/ffmpeg.wasm">FFmpeg</a> (GPL),
+        iPhone photos <a href="https://github.com/hoppergee/heic-to">heic-to</a> (LGPL), text recognition <a href="https://github.com/naptha/tesseract.js">Tesseract</a> (Apache 2.0)
+        and cutouts <a href="https://github.com/ZhengPeng7/BiRefNet">BiRefNet</a> (MIT).
       </p>
     </div>
   </div>

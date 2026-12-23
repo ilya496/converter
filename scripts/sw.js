@@ -56,5 +56,5 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   if (e.request.mode === 'navigate') e.respondWith(page(e.request));
-  else if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/pdfjs-') || url.pathname === '/icon.svg') e.respondWith(stored(e.request));
+  else if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/pdfjs-') || url.pathname.startsWith('/ocr-') || url.pathname === '/icon.svg') e.respondWith(stored(e.request));
 });

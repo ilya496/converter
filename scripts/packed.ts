@@ -32,7 +32,7 @@ export function packed(): Plugin {
       }
       const source = readFileSync(file);
       // Not named .gz: some servers would then unpack it themselves.
-      const ref = this.emitFile({ type: 'asset', name: `${path.includes('core-mt') ? 'ffmpeg-threads' : 'ffmpeg'}.bin`, source });
+      const ref = this.emitFile({ type: 'asset', name: `${path.includes('core-mt') ? 'ffmpeg-threads' : path.includes('ffmpeg') ? 'ffmpeg' : path.endsWith('.onnx') ? 'cutout-graph' : 'cutout-engine'}.bin`, source });
       return `export const url = import.meta.ROLLUP_FILE_URL_${ref}; export const size = ${source.length};`;
     },
   };

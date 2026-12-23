@@ -1,6 +1,6 @@
 # Pleat
 
-A website that converts images, video, audio, documents and data files. Everything runs in the browser, so there is no server and files are never uploaded.
+A website that converts images, video, audio, documents and data files, with tools for PDFs, pictures and videos: merge, split, compress, sign, read text, crop, resize, remove backgrounds and trim. Everything runs in the browser, so there is no server and files are never uploaded.
 
 ```sh
 npm install
@@ -8,7 +8,7 @@ npm run dev      # develop
 npm run build    # production site in dist/
 npm run preview  # serve dist/ locally
 npm run bench    # measure dist/ (add `-- old-build dist` to compare two builds)
-npm test         # converts every format to every other (needs ffmpeg, ImageMagick, poppler, unzip)
+npm test         # converts every format to every other (needs ffmpeg, ImageMagick, poppler, qpdf, unzip)
 ```
 
 `BROWSER=firefox npm test` runs the same tests in Firefox (first: `npx playwright install firefox`). Tests run against `dist/`, so build first. Chromium tests the site with the headers below, Firefox without them, because Playwright's Firefox cannot open pages that use them.
@@ -17,7 +17,7 @@ npm test         # converts every format to every other (needs ffmpeg, ImageMagi
 
 The site runs on Cloudflare, which builds and publishes it on every push. `wrangler.jsonc` holds the settings.
 
-Any other static host works too, as long as it serves `heic-to-jpg.html` at `/heic-to-jpg` and `404.html` for wrong addresses, from the root of a domain. The largest file is 12 MB, and it is only downloaded for video and audio that the browser cannot convert by itself.
+Any other static host works too, as long as it serves `heic-to-jpg.html` at `/heic-to-jpg` and `404.html` for wrong addresses, from the root of a domain. The largest file is 19 MB (Cloudflare allows 25). Large files are only downloaded when they are needed, once: 12 MB for video and audio that the browser cannot convert by itself, about 5 MB for reading text, and about 45 MB for removing backgrounds.
 
 The build writes the recommended headers to `dist/_headers`, which Cloudflare and Netlify read. On other hosts, copy them into the server settings. Two of them (`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`) let ffmpeg use several processor cores. On a host that cannot set headers, such as GitHub Pages, the service worker adds them from the second page view. Until then ffmpeg runs on one core, which is slower but works.
 
@@ -44,7 +44,7 @@ Turning ads on changes two things. The strict security policy has to be opened u
 
 Google Analytics is on when `ANALYTICS` in `src/lib/site.ts` (or `VITE_GA_ID`) holds a measurement ID (`G-…`). Every visitor is asked first. Until they allow it, nothing is requested from Google and no cookie is set. "Cookie choices" at the bottom of each page changes the answer.
 
-The site sends two events: `page_view`, and `convert` with `conversion` (such as `heic-to-jpg`) and `result` (`done` or `failed`). File names are never sent. Turn off "Enhanced measurement" for the web stream in Google Analytics: it would count page views twice.
+The site sends two events: `page_view`, and `convert` with `conversion` (such as `heic-to-jpg` or `merge-pdf`) and `result` (`done` or `failed`). File names are never sent. Turn off "Enhanced measurement" for the web stream in Google Analytics: it would count page views twice.
 
 Once ads are on, Google shows its own consent message in Europe. Bring the two questions together then, so that nobody is asked twice.
 
@@ -57,18 +57,27 @@ Once ads are on, Google shows its own consent message in Europe. Bring the two q
 | `src/lib/pairs.ts` | Popular conversions, search, page titles, advice |
 | `src/lib/guide.ts` | The text under each converter |
 | `src/lib/extra.ts` | Longer help, with measured file sizes, for the most used ones |
+| `src/lib/tools.ts` | Every tool: its name, texts and the files it takes |
+| `src/lib/toolguide.ts` | The text under each tool. Keep it true when a tool changes |
+| `src/tools/` | The tools themselves, each loaded only on its own page |
+| `src/lib/bench.svelte.ts` | The files of the tool pages, and handing results from one tool to the next |
+| `src/lib/languages.ts` | Languages for reading text. Each needs a `@tesseract.js-data` package |
+| `src/lib/crop.ts` | Where the crop frame is and what it means, for the page and the worker |
+| `src/models/` | The network that finds the subject of a photo. `scripts/cutout-model.py` makes these files |
 | `src/lib/site.ts` | Name, address, contact, ad and statistics settings |
 | `src/lib/analytics.ts` | Google Analytics, after the visitor agrees |
 | `src/lib/detect.ts` | Recognises files by content, explains unsupported ones |
 | `src/lib/session.svelte.ts` | Loads the part that handles files, once it is needed |
 | `src/lib/store.svelte.ts` | Files, queue, cancelling, retrying |
-| `src/lib/engines/` | Media (WebCodecs, then ffmpeg), PDF reading, choosing an engine |
-| `src/lib/workers/` | Image, data, Word and PDF writing, off the main thread |
+| `src/lib/engines/` | Media (WebCodecs, then ffmpeg), cutting and shrinking video, PDF reading, text recognition, choosing an engine |
+| `src/lib/workers/` | Image, data, Word and PDF work and background removal, off the main thread |
 | `src/lib/doc/` | Reading and writing documents |
 | `scripts/pages.ts` | Writes every page as finished HTML, plus the sitemap, service worker and headers |
-| `scripts/packed.ts` | Compresses the ffmpeg files |
+| `scripts/packed.ts` | Compresses the large engine files |
 | `scripts/fonts.sh` | Rebuilds the small font in `src/fonts/` |
 
 ## License
 
-The code in this repository is under the [MIT license](LICENSE). Its dependencies keep their own licenses. Two matter if you publish the built site, because `dist/` contains copies of them: `@ffmpeg/core` and `@ffmpeg/core-mt` (GPL-2.0-or-later) and `heic-to` (LGPL-3.0).
+The code in this repository is under the [MIT license](LICENSE). Its dependencies keep their own licenses. These matter if you publish the built site, because `dist/` contains copies of them: `@ffmpeg/core` and `@ffmpeg/core-mt` (GPL-2.0-or-later), `heic-to` (LGPL-3.0), and `mediabunny` with its encoders (MPL-2.0).
+
+Text recognition is [Tesseract](https://github.com/naptha/tesseract.js) with its language data, under the Apache License 2.0. The files in `src/models/` are made from [BiRefNet](https://github.com/ZhengPeng7/BiRefNet), under the MIT license, and run with [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT). The signature fonts Caveat and Dancing Script are under the SIL Open Font License.

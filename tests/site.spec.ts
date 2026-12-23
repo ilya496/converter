@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { allPairs } from '../src/lib/pairs.ts';
 import { SITE } from '../src/lib/site.ts';
+import { TOOLS } from '../src/lib/tools.ts';
 import { add, convertAndSave, fixture, OUT, pick } from './helpers.ts';
 
 test('tall, wide and tiny pictures stay inside their box', async ({ page }) => {
@@ -68,6 +69,11 @@ test('the site font is used, and the large font files only when a name needs the
     return [...document.fonts].filter((f) => f.status === 'loaded' && !f.family.includes('Fallback')).map((f) => f.family.replace(/["']/g, '')).sort();
   });
   await expect.poll(loaded).toEqual(['Archivo UI']);
+  for (const { slug } of TOOLS) {
+    await page.goto(`/${slug}`);
+    expect([slug, ...(await loaded())]).toEqual([slug, 'Archivo UI']);
+  }
+  await page.goto('/');
   await page.getByTestId('file-input').setInputFiles({ name: 'Příliš žluťoučký.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2\n') });
   await expect.poll(loaded).toEqual(['Archivo UI', 'Archivo Variable', 'Archivo Variable']);
 });
@@ -117,6 +123,25 @@ test('about and contact are reachable, and contact goes to the project', async (
   await expect(page.getByRole('heading', { name: 'Contact', exact: true })).toBeInViewport();
   await expect(page.getByRole('link', { name: SITE.email })).toHaveAttribute('href', `mailto:${SITE.email}`);
   expect(await page.getByRole('link', { name: 'Report a problem' }).getAttribute('href')).toContain('github.com/ilya496/converter/issues/new');
+});
+
+test('works offline right after the first visit', async ({ browser, baseURL, browserName }) => {
+  test.skip(browserName === 'firefox', 'Playwright cannot switch service workers offline in Firefox');
+  const context = await browser.newContext({ serviceWorkers: 'allow' });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(baseURL!);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.goto(`${baseURL}/png-to-jpg`);
+  await expect(page.getByRole('heading', { name: 'Convert PNG to JPG', level: 1 })).toBeVisible();
+  await expect(page.locator('#rest')).toContainText('PNG');
+  await add(page, 'transparent.png');
+  await page.getByTestId('convert-image').click();
+  await expect(page.getByTestId('download-image')).toBeVisible();
+  expect(errors).toEqual([]);
+  await context.close();
 });
 
 test('works offline after a visit, including engines used before', async ({ browser, baseURL, browserName }) => {

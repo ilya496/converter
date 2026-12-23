@@ -10,7 +10,7 @@ import { headers, isolation } from './headers.ts';
 const withoutWorkspace: Plugin = {
   name: 'without-workspace',
   enforce: 'pre',
-  resolveId: (id) => (id.endsWith('/workspace.ts') ? '\0workspace' : undefined),
+  resolveId: (id) => (/\/workspace\.ts$|\/tools\/\w+\.svelte$/.test(id) ? '\0workspace' : undefined),
   load: (id) => (id === '\0workspace' ? 'export {}' : undefined),
 };
 
@@ -37,7 +37,7 @@ function headTags(slug: string, kind: string, title: string, description: string
     const url = `${SITE.url}/${slug}`;
     tags.push(`<link rel="canonical" href="${url}" />`, meta('og:url', url), meta('og:image', `${SITE.url}/og.png`), meta('og:image:width', '1200'), meta('og:image:height', '630'), meta('twitter:card', 'summary_large_image'));
     const app = {
-      '@type': 'WebApplication', name: kind === 'pair' ? title.split(':')[0] : SITE.name, url, description,
+      '@type': 'WebApplication', name: kind === 'pair' || kind === 'tool' ? title.split(':')[0] : SITE.name, url, description,
       applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
       isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     };
@@ -48,6 +48,7 @@ function headTags(slug: string, kind: string, title: string, description: string
     const graph =
       kind === 'home' ? [{ '@type': 'WebSite', name: SITE.name, url }, app]
       : kind === 'pair' ? [app, crumbs([['All conversions', 'conversions'], [title.split(' converter')[0], slug]])]
+      : kind === 'tool' ? [app, crumbs([['Tools', '#tools'], [title.split(':')[0], slug]])]
       : [];
     if (graph.length) tags.push(`<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`);
   }
@@ -94,7 +95,9 @@ export function pages(): Plugin {
         versions.update(html);
       }
 
-      const small = assets.filter((f) => /\/(index|rest|workspace|archivo-ui|convert\.worker|image|data)-/i.test(f));
+      // What every visitor gets on the first visit, for working offline: these files, and all files they cannot start without.
+      const small = new Set(assets.filter((f) => /\/(index|rest|workspace|archivo-ui|convert\.worker|image|data)-/i.test(f)));
+      for (const f of small) if (f.endsWith('.js')) for (const [, name] of readFileSync(dist + f, 'utf8').matchAll(/(?:from|import)\s*["']\.\/([^"']+\.js)["']/g)) small.add(`/assets/${name}`);
       writeFileSync(`${dist}/sw.js`, readFileSync('scripts/sw.js', 'utf8')
         .replace('__VERSION__', versions.digest('hex').slice(0, 12))
         .replace("'__ISOLATION__'", JSON.stringify(isolation(adsLive)))
@@ -102,7 +105,7 @@ export function pages(): Plugin {
         .replace("'__ASSETS__'", JSON.stringify(assets).slice(1, -1)));
 
       const forever = '  Cache-Control: public, max-age=31536000, immutable';
-      writeFileSync(`${dist}/_headers`, `/*\n${Object.entries(headers(adsLive, ANALYTICS !== '')).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n\n/assets/*\n${forever}\n\n/pdfjs-*\n${forever}\n`);
+      writeFileSync(`${dist}/_headers`, `/*\n${Object.entries(headers(adsLive, ANALYTICS !== '')).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n\n/assets/*\n${forever}\n\n/pdfjs-*\n${forever}\n\n/ocr-*\n${forever}\n`);
       writeFileSync(`${dist}/robots.txt`, `User-agent: *\nAllow: /\n${SITE.url ? `\nSitemap: ${SITE.url}/sitemap.xml\n` : ''}`);
       if (SITE.url)
         writeFileSync(`${dist}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${slugs.map((s) => `<url><loc>${SITE.url}/${s}</loc></url>`).join('\n')}\n</urlset>\n`);

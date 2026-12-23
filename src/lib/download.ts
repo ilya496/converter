@@ -22,9 +22,12 @@ async function zipFiles(files: OutFile[]): Promise<Blob> {
   return new Promise((ok, fail) => zip(entries, (e, data) => (e ? fail(e) : ok(new Blob([data as Uint8Array<ArrayBuffer>], { type: 'application/zip' })))));
 }
 
-export async function downloadJobs(jobs: Job[], zipName: string) {
-  const files = jobs.flatMap((j) => j.files);
+export async function saveAll(files: OutFile[], zipName: string) {
   if (files.length === 1) save(files[0]);
-  else save({ blob: await zipFiles(files), name: `${zipName}.zip` });
+  else if (files.length) save({ blob: await zipFiles(files), name: `${zipName}.zip` });
+}
+
+export async function downloadJobs(jobs: Job[], zipName: string) {
+  await saveAll(jobs.flatMap((j) => j.files), zipName);
   for (const j of jobs) j.downloaded = true;
 }

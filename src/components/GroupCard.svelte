@@ -2,7 +2,10 @@
   import { FORMATS, GROUP_NOUN, type GroupKey } from '../lib/formats.ts';
   import { downloadJobs } from '../lib/download.ts';
   import { plural } from '../lib/format-text.ts';
+  import { bench } from '../lib/bench.svelte.ts';
   import { pairAdvice } from '../lib/pairs.ts';
+  import { route } from '../lib/route.svelte.ts';
+  import { TOOLS, type Tool } from '../lib/tools.ts';
   import { store, type Item } from '../lib/store.svelte.ts';
   import FileRow from './FileRow.svelte';
   import Icon from './Icon.svelte';
@@ -33,6 +36,12 @@
   const total = $derived(jobs.filter((j) => j.status !== 'cancelled').length);
   const overall = $derived(jobs.reduce((n, j) => n + (j.status === 'done' || j.status === 'error' ? 1 : j.status === 'running' ? (j.progress ?? 0) : 0), 0) / Math.max(1, total));
   const elsewhere = $derived(store.jobs.some((j) => j.group === group && j.active && j.target !== target));
+  /** Tools that can take exactly these files. */
+  const tools = $derived(TOOLS.filter((t) => (t.many || items.length === 1) && items.every((i) => t.opens.includes(i.format)) && !(t.slug === 'merge-pdf' && group === 'image')));
+  function take(t: Tool) {
+    bench.hand(items.map((i) => ({ file: i.file, format: i.format })));
+    route.go(`/${t.slug}`);
+  }
   const outputs = $derived(done.reduce((n, j) => n + j.files.length, 0));
 </script>
 
@@ -87,6 +96,10 @@
 
   {#if merged.length}<div class="merged">{#each merged as job (job.id)}<JobLine {job} />{/each}</div>{/if}
 
+  {#if tools.length}
+    <p class="tools"><span>Tools for {items.length === 1 ? 'this file' : 'these files'}:</span>{#each tools as t (t.slug)}<button onclick={() => take(t)}>{t.name}</button>{/each}</p>
+  {/if}
+
   <ul>
     {#each items as item, i (item.id)}<FileRow {item} position={i} count={items.length} />{/each}
   </ul>
@@ -110,6 +123,9 @@
   .big { min-height: 3.25rem; padding-inline: 1.6rem; font-size: 1.1rem; font-weight: 700; }
   .overall { flex: 1 1 14rem; display: grid; gap: var(--s2); font-weight: 600; }
   .aside { color: var(--muted); }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); color: var(--muted); }
+  .tools button { min-height: 2.5rem; padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+  .tools button:hover { background: var(--go); color: var(--on-go); }
   .merged { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); padding: var(--s3) var(--s4); background: var(--well); border-radius: var(--r); }
   ul { margin-bottom: calc(var(--s3) * -1); }
   @media (max-width: 40rem) {
