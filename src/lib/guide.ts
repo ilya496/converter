@@ -3,7 +3,7 @@
  * so when an engine changes, check the sentences about it.
  */
 import { FORMATS, groupOf } from './formats.ts';
-import { pairAdvice, type Pair } from './pairs.ts';
+import { pairAdvice, spoken, type Pair } from './pairs.ts';
 import { settingsFor } from './settings.ts';
 
 /** What a format is, and what opens it. */
@@ -174,8 +174,7 @@ export function steps({ from, to }: Pair): string[] {
 
 /** The text search engines show under the link. They cut it off after about 160 characters. */
 export function describe(pair: Pair): string {
-  const A = FORMATS[pair.from].label, B = FORMATS[pair.to].label;
-  const start = `Convert ${A} to ${B} for free in your browser. Files are never uploaded.`;
+  const start = `Convert ${spoken(pair.from)} to ${spoken(pair.to)} for free in your browser. Files are never uploaded.`;
   const more = [pairAdvice(pair.from, pair.to), ...changes(pair)].flatMap((t) => (t ? [t, t.split(/(?<=\.) /)[0]] : []));
   const fits = more.find((t) => start.length + t.length < 160);
   return fits ? `${start} ${fits}` : start;

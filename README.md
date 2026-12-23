@@ -56,6 +56,7 @@ Once ads are on, Google shows its own consent message in Europe. Bring the two q
 | `src/lib/settings.ts` | The options shown for each target |
 | `src/lib/pairs.ts` | Popular conversions, search, page titles, advice |
 | `src/lib/guide.ts` | The text under each converter |
+| `src/lib/extra.ts` | Longer help, with measured file sizes, for the most used ones |
 | `src/lib/site.ts` | Name, address, contact, ad and statistics settings |
 | `src/lib/analytics.ts` | Google Analytics, after the visitor agrees |
 | `src/lib/detect.ts` | Recognises files by content, explains unsupported ones |

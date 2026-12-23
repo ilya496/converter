@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { serve } from '../scripts/serve.mjs';
+import { EXTRA, pieces } from '../src/lib/extra.ts';
 import { allPairs } from '../src/lib/pairs.ts';
 import { add, fixture, pick } from './helpers.ts';
 import { BUILDS, CLIENT, SITE, STATS } from './setup.ts';
@@ -42,6 +43,16 @@ test.describe('search engines', () => {
       for (const json of one(html, /<script type="application\/ld\+json">(.*?)<\/script>/g)) expect(JSON.parse(json)['@graph'].length).toBeGreaterThan(0);
     }
     expect([titles.size, descriptions.size]).toEqual([urls.length, urls.length]);
+  });
+
+  test('the most used converters have longer help', async () => {
+    for (const [slug, extra] of Object.entries(EXTRA)) {
+      const html = await (await get(`/${slug}`)).text();
+      expect(html, slug).toContain('Measured with real files');
+      for (const row of extra.sizes.table) expect(row, `${slug}: ${row[0]}`).toHaveLength(extra.sizes.table[0].length);
+      for (const text of [...extra.choose, ...extra.settings, ...extra.problems.map((p) => p[1])])
+        for (const p of pieces(text)) if (p.href) expect((await get(p.href)).status, `${slug}: ${p.href}`).toBe(200);
+    }
   });
 
   test('following links from the home page reaches everything, without redirects', async () => {

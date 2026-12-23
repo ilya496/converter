@@ -47,7 +47,9 @@ export function searchPairs(query: string): Pair[] {
     .map((x) => x.p);
 }
 
-export const pairTitle = ({ from, to }: Pair) => `${FORMATS[from].label} to ${FORMATS[to].label} converter: free, no upload`;
+/** People search for "PDF to Word", not for "PDF to DOCX". */
+export const spoken = (id: string) => ({ docx: 'Word (DOCX)', xlsx: 'Excel (XLSX)' })[id] ?? FORMATS[id].label;
+export const pairTitle = ({ from, to }: Pair) => `${spoken(from)} to ${spoken(to)} converter: free, no upload`;
 
 /** What people should know before they press Convert. */
 export function pairAdvice(from: string, to: string): string | null {
