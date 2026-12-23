@@ -2,8 +2,7 @@
   import DropZone from './components/DropZone.svelte';
   import Finder from './components/Finder.svelte';
   import Icon from './components/Icon.svelte';
-  import Info from './components/Info.svelte';
-  import { pageMeta } from './lib/pairs.ts';
+  import { pairTitle } from './lib/pairs.ts';
   import { onLinkClick, route } from './lib/route.svelte.ts';
   import { session } from './lib/session.svelte.ts';
   import { SITE } from './lib/site.ts';
@@ -21,11 +20,15 @@
   });
 
   // The tab title shows progress, so people can work elsewhere while a long video converts.
-  const meta = $derived(
-    route.pair
-      ? pageMeta(route.pair)
-      : { title: `${SITE.name}: change files from one format to another`, description: 'Convert images, video, audio, documents and spreadsheets in your browser. Files are never uploaded.' },
-  );
+  const name = $derived.by(() => {
+    switch (route.kind) {
+      case 'pair': return pairTitle(route.pair!);
+      case 'conversions': return `All file conversions | ${SITE.name}`;
+      case 'privacy': return `Privacy | ${SITE.name}`;
+      case 'missing': return `Page not found | ${SITE.name}`;
+    }
+    return `Free file converter without uploads | ${SITE.name}`;
+  });
   let wasActive = false;
   let finished = $state(false);
   $effect(() => {
@@ -35,13 +38,27 @@
   });
   const title = $derived.by(() => {
     const run = work?.store.activeJobs ?? [];
-    if (!run.length) return finished ? `Done. ${meta.title}` : meta.title;
+    if (!run.length) return finished ? `Done. ${name}` : name;
     const p = run.length === 1 ? run[0].progress : null;
-    return `${p === null ? `Converting ${run.length}` : `${Math.round(p * 100)}%`}. ${meta.title}`;
+    return `${p === null ? `Converting ${run.length}` : `${Math.round(p * 100)}%`}. ${name}`;
   });
 
+  // The part below the converter arrives as finished HTML. It is only drawn here after moving to another page.
+  let first = true;
+  $effect(() => {
+    const path = `/${route.slug}`;
+    if (first) { first = false; return; }
+    void import('./rest.ts').then((m) => m.showRest()).catch(() => {});
+    // Phones share this address instead of the one in the address bar.
+    document.querySelector<HTMLLinkElement>('link[rel=canonical]')?.setAttribute('href', SITE.url + path);
+  });
+
+  function add(files: File[]) {
+    if (files.length && !route.tool) route.go('/');
+    void session.add(files);
+  }
   function picked() {
-    void session.add([...(input.files ?? [])]);
+    add([...(input.files ?? [])]);
     input.value = '';
   }
   const choose = () => input.click();
@@ -71,19 +88,18 @@
     if (!hasFiles(e)) return;
     e.preventDefault();
     depth = 0;
-    void session.add(await filesFrom(e.dataTransfer!));
+    add(await filesFrom(e.dataTransfer!));
   }
   function paste(e: ClipboardEvent) {
     if ((e.target as Element).closest?.('input, textarea')) return;
     const files = [...(e.clipboardData?.files ?? [])];
-    if (files.length) void session.add(files);
-    else void session.addText(e.clipboardData?.getData('text/plain') ?? '');
+    if (files.length) add(files);
+    else if (route.tool) void session.addText(e.clipboardData?.getData('text/plain') ?? '');
   }
 </script>
 
 <svelte:head>
   <title>{title}</title>
-  <meta name="description" content={meta.description} />
 </svelte:head>
 <svelte:window
   ondragenter={(e) => { if (hasFiles(e)) { e.preventDefault(); depth++; } }}
@@ -104,17 +120,14 @@
     <p><Icon name="lock" size={18} />Your files stay on this device</p>
   </header>
 
-  <main>
+  {#if route.tool}<main>
     {#if work && session.working}<work.Workspace {dragging} {choose} />{:else}<DropZone pair={route.pair} {dragging} {choose} />{/if}
     {#if !work?.store.items.length}<Finder pair={route.pair} />{/if}
-  </main>
-
-  <Info />
+  </main>{/if}
 </div>
 <div class="sr" role="status" aria-live="polite">{work?.store.announcement ?? ''}</div>
 
 <style>
-  .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s6); max-width: 70rem; margin: 0 auto; padding: var(--s4) clamp(1rem, 4vw, 2.5rem) var(--s7); }
   header { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s5); margin-bottom: calc(var(--s3) * -1); }
   .brand { display: inline-flex; align-items: center; gap: var(--s2); min-height: 2.75rem; font-size: 1.25rem; font-weight: 780; font-stretch: 116%; text-decoration: none; }
   nav { display: flex; gap: var(--s1); }

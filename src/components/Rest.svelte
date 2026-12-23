@@ -1,0 +1,45 @@
+<script lang="ts">
+  /** Everything below the converter. It is plain text and links, so visitors get it as finished HTML without its script. */
+  import { route } from '../lib/route.svelte.ts';
+  import { adsLive, SITE } from '../lib/site.ts';
+  import AdSlot from './AdSlot.svelte';
+  import Conversions from './Conversions.svelte';
+  import Guide from './Guide.svelte';
+  import Info from './Info.svelte';
+  import Privacy from './Privacy.svelte';
+</script>
+
+<div class="page">
+  {#if route.kind === 'pair'}<Guide pair={route.pair!} />
+  {:else if route.kind !== 'home'}
+    <main>
+      {#if route.kind === 'conversions'}<Conversions />
+      {:else if route.kind === 'privacy'}<Privacy />
+      {:else}
+        <article>
+          <h1>This page does not exist</h1>
+          <p>The address may be misspelled. Look through <a href="/conversions">all conversions</a>, or <a href="/">start with your file</a>.</p>
+        </article>
+      {/if}
+    </main>
+  {/if}
+
+  {#snippet ad()}{#if route.kind === 'home' || route.kind === 'pair'}<AdSlot index={route.kind === 'home' ? 0 : 1} />{/if}{/snippet}
+  <Info {ad} />
+
+  <footer>
+    <a href="/">Home</a>
+    <a href="/conversions">All conversions</a>
+    <a href="/privacy">Privacy</a>
+    {#if adsLive}<button data-privacy-choices>Privacy choices</button>{/if}
+    <a href={SITE.repo}>Source code</a>
+  </footer>
+</div>
+
+<style>
+  article { display: grid; gap: var(--s4); }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 780; letter-spacing: -0.02em; }
+  footer { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); padding-top: var(--s5); border-top: 1px solid var(--line); }
+  footer a, footer button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--muted); text-decoration: none; cursor: pointer; }
+  footer a:hover, footer button:hover { color: var(--ink); text-decoration: underline; }
+</style>

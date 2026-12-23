@@ -47,13 +47,7 @@ export function searchPairs(query: string): Pair[] {
     .map((x) => x.p);
 }
 
-export function pageMeta({ from, to }: Pair) {
-  const a = FORMATS[from], b = FORMATS[to];
-  return {
-    title: `${a.label} to ${b.label} converter`,
-    description: `Convert ${a.label} to ${b.label} in your browser. No upload, no account, and as many files as you like.`,
-  };
-}
+export const pairTitle = ({ from, to }: Pair) => `${FORMATS[from].label} to ${FORMATS[to].label} converter: free, no upload`;
 
 /** What people should know before they press Convert. */
 export function pairAdvice(from: string, to: string): string | null {

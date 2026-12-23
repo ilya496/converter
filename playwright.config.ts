@@ -8,6 +8,7 @@ const firefox = process.env.BROWSER === 'firefox';
 const PORT = firefox ? 4178 : 4179;
 
 export default defineConfig({
+  globalSetup: './tests/setup.ts',
   testDir: 'tests',
   fullyParallel: true,
   workers: 8,

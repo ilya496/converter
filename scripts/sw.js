@@ -3,6 +3,7 @@
 // for multi-threading on hosts that cannot set their own.
 const CACHE = 'converter';
 const SMALL = ['__SMALL__'];
+const ISOLATION = '__ISOLATION__';
 const ASSETS = new Set(['__ASSETS__']);
 
 self.addEventListener('install', (e) => {
@@ -23,8 +24,7 @@ self.addEventListener('activate', (e) => {
 function isolated(res) {
   if (!res || res.type === 'opaqueredirect' || res.status === 0) return res;
   const headers = new Headers(res.headers);
-  headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-  headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
+  for (const name in ISOLATION) headers.set(name, ISOLATION[name]);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 

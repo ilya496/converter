@@ -1,9 +1,11 @@
 /** The site around the converters: layout, privacy, offline use, and the pages written at build time. */
 import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { allPairs } from '../src/lib/pairs.ts';
-import { add, OUT, pick } from './helpers.ts';
+import { SITE } from '../src/lib/site.ts';
+import { add, convertAndSave, fixture, OUT, pick } from './helpers.ts';
 
 test('tall, wide and tiny pictures stay inside their box', async ({ page }) => {
   const shapes = { tall: '2160x3840', wide: '4000x300', tiny: '8x8' };
@@ -88,19 +90,20 @@ test('converting sends nothing anywhere', async ({ page }) => {
 
 test('every page is finished HTML with its own title', async ({ request }) => {
   const titles = new Set<string>();
-  for (const slug of ['', ...allPairs().map((p) => p.slug)]) {
+  const slugs = ['', 'conversions', 'privacy', ...allPairs().map((p) => p.slug)];
+  for (const slug of slugs) {
     const html = await (await request.get(`/${slug}`)).text();
     expect(html, slug).toMatch(/<h1[^>]*>/);
     expect(html, slug).toContain('id="contact"');
     titles.add(/<title>(.*?)<\/title>/.exec(html)![1]);
   }
-  expect(titles.size).toBe(allPairs().length + 1);
+  expect(titles.size).toBe(slugs.length);
 });
 
 test('the page shows without JavaScript', async ({ browser, baseURL }) => {
   const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
   await page.goto(`${baseURL}/heic-to-jpg`);
-  await expect(page.getByRole('heading', { name: 'Drop HEIC files here' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Convert HEIC to JPG', level: 1 })).toBeVisible();
   // Playwright does not see inside <noscript>, so the notice is checked in the source.
   expect(await page.content()).toContain('needs JavaScript turned on');
 });
@@ -112,6 +115,7 @@ test('about and contact are reachable, and contact goes to the project', async (
   // Straight after the first jump: with smooth scrolling, this second one got lost.
   await page.getByRole('link', { name: 'Contact' }).click();
   await expect(page.getByRole('heading', { name: 'Contact', exact: true })).toBeInViewport();
+  await expect(page.getByRole('link', { name: SITE.email })).toHaveAttribute('href', `mailto:${SITE.email}`);
   expect(await page.getByRole('link', { name: 'Report a problem' }).getAttribute('href')).toContain('github.com/ilya496/converter/issues/new');
 });
 
@@ -132,7 +136,7 @@ test('works offline after a visit, including engines used before', async ({ brow
   await context.setOffline(true);
   page.on('dialog', (d) => d.accept());
   await page.goto(`${baseURL}/avi-to-mp4`);
-  await expect(page.getByRole('heading', { name: 'AVI files' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Convert AVI to MP4', level: 1 })).toBeVisible();
   await convert();
 });
 
@@ -148,4 +152,34 @@ test('a host without special headers gets the fast engine from the second page v
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
   await page.close();
   server.close();
+});
+
+test('moving between pages keeps the files and changes the text below', async ({ page }) => {
+  await page.goto('/png-to-jpg');
+  await add(page, 'photo.png');
+  await expect(page.getByRole('heading', { name: '1 image' })).toBeVisible();
+  const footer = page.getByRole('contentinfo');
+  await footer.getByRole('link', { name: 'Privacy' }).click();
+  await expect(page.getByRole('heading', { name: 'Privacy', level: 1 })).toBeVisible();
+  await expect(page).toHaveTitle(/^Privacy/);
+  await footer.getByRole('link', { name: 'All conversions' }).click();
+  await page.getByRole('link', { name: 'WebP to PNG', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'How to convert WebP to PNG' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '1 image' })).toBeVisible();
+});
+
+test('camera and place details do not end up in the converted picture', async ({ page }) => {
+  // A photo with one EXIF field in it, the camera maker.
+  const jpg = readFileSync(fixture('photo.jpg'));
+  const text = 'SecretCamera\0';
+  const tiff = Buffer.concat([Buffer.from('49492a0008000000', 'hex'), Buffer.from('01000f0102000d0000001a00000000000000', 'hex'), Buffer.from(text)]);
+  const body = Buffer.concat([Buffer.from('Exif\0\0'), tiff]);
+  const size = Buffer.alloc(2);
+  size.writeUInt16BE(body.length + 2);
+  const photo = join(OUT, 'exif.jpg');
+  writeFileSync(photo, Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xe1]), size, body, jpg.subarray(2)]));
+  expect(readFileSync(photo).includes('SecretCamera')).toBe(true);
+  await page.goto('/');
+  await add(page, photo);
+  for (const target of ['jpg', 'png', 'webp', 'pdf']) expect(readFileSync(await convertAndSave(page, target, 'no-exif')).includes('SecretCamera'), target).toBe(false);
 });

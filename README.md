@@ -15,11 +15,30 @@ npm test         # converts every format to every other (needs ffmpeg, ImageMagi
 
 ## Hosting
 
-`dist/` works on any static host, served from the root of a domain. Every converter has its own page, such as `/heic-to-jpg`. The largest file is 12 MB, and it is only downloaded for video and audio that the browser cannot convert by itself.
+The site runs on Cloudflare, which builds and publishes it on every push. `wrangler.jsonc` holds the settings.
 
-The build writes the recommended headers to `dist/_headers`, which Netlify and Cloudflare Pages read. On other hosts, copy them into the server settings. Two of them (`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`) let ffmpeg use several processor cores. On a host that cannot set headers, such as GitHub Pages, the service worker adds them from the second page view. Until then ffmpeg runs on one core, which is slower but works.
+Any other static host works too, as long as it serves `heic-to-jpg.html` at `/heic-to-jpg` and `404.html` for wrong addresses, from the root of a domain. The largest file is 12 MB, and it is only downloaded for video and audio that the browser cannot convert by itself.
 
-The contact section links to GitHub issues. To show an email address too, fill in `email` in `src/lib/site.ts`.
+The build writes the recommended headers to `dist/_headers`, which Cloudflare and Netlify read. On other hosts, copy them into the server settings. Two of them (`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`) let ffmpeg use several processor cores. On a host that cannot set headers, such as GitHub Pages, the service worker adds them from the second page view. Until then ffmpeg runs on one core, which is slower but works.
+
+The contact section links to GitHub issues, and to the address in `email` in `src/lib/site.ts` if there is one.
+
+## Search engines
+
+The site's address is `url` in `src/lib/site.ts`. The build uses it for the sitemap, the preferred address of each page and the picture for link previews. Add the site to [Google Search Console](https://search.google.com/search-console) and submit `sitemap.xml` there.
+
+The text on each converter page comes from `src/lib/guide.ts`. It describes what the engines really do, so update it when they change. After changing the site's name, run `node scripts/images.mjs` to redraw the preview picture.
+
+## Ads
+
+Ads are off. Google AdSense takes two steps, both in `src/lib/site.ts`:
+
+1. **Verify.** Fill in `ADS.client` (`ca-pub-…`). The build adds `ads.txt` and the tag Google looks for. Visitors notice nothing except an Ads section on the privacy page.
+2. **Turn on.** Once Google approves the site, create two display ad units and put their numbers in `ADS.slots`. In AdSense, also publish the European consent message under "Privacy & messaging", and leave "Auto ads" off: they could land next to the download buttons, which Google punishes.
+
+Each value can also be set as a build variable: `VITE_SITE_URL`, `VITE_ADS_CLIENT` and `VITE_ADS_SLOTS` (separated by commas).
+
+Turning ads on changes two things. The strict security policy has to be opened up for Google's scripts. And only Chrome and Edge on computers keep the multi-threaded ffmpeg, because other browsers do not support the header that allows it next to ads.
 
 ## Where things are
 
@@ -28,13 +47,15 @@ The contact section links to GitHub issues. To show an email address too, fill i
 | `src/lib/formats.ts` | Every format, and what it can become |
 | `src/lib/settings.ts` | The options shown for each target |
 | `src/lib/pairs.ts` | Popular conversions, search, page titles, advice |
+| `src/lib/guide.ts` | The text under each converter |
+| `src/lib/site.ts` | Name, address, contact and ad settings |
 | `src/lib/detect.ts` | Recognises files by content, explains unsupported ones |
 | `src/lib/session.svelte.ts` | Loads the part that handles files, once it is needed |
 | `src/lib/store.svelte.ts` | Files, queue, cancelling, retrying |
 | `src/lib/engines/` | Media (WebCodecs, then ffmpeg), PDF reading, choosing an engine |
 | `src/lib/workers/` | Image, data, Word and PDF writing, off the main thread |
 | `src/lib/doc/` | Reading and writing documents |
-| `scripts/pages.ts` | Writes every page as finished HTML, plus the service worker and headers |
+| `scripts/pages.ts` | Writes every page as finished HTML, plus the sitemap, service worker and headers |
 | `scripts/packed.ts` | Compresses the ffmpeg files |
 | `scripts/fonts.sh` | Rebuilds the small font in `src/fonts/` |
 

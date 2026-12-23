@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { SITE } from '../lib/site.ts';
+  import type { Snippet } from 'svelte';
+  import { adsLive, SITE } from '../lib/site.ts';
+
+  let { ad }: { ad?: Snippet } = $props();
 
   const report = `${SITE.repo}/issues/new?${new URLSearchParams({
     title: 'Problem: ',
@@ -22,7 +25,7 @@
     </div>
     <div>
       <h3>Free, without limits</h3>
-      <p>There is no account and no cap on the number or size of files. Very large ones depend on how much memory your device has.</p>
+      <p>There is no account and no cap on the number or size of files. Very large ones depend on how much memory your device has.{adsLive ? ' Ads pay for the site.' : ''}</p>
     </div>
     <div>
       <h3>Open source</h3>
@@ -34,6 +37,8 @@
   </div>
 </section>
 
+{@render ad?.()}
+
 <section id="contact" aria-labelledby="contact-title">
   <h2 id="contact-title">Contact</h2>
   <p class="lead">Did a file not convert, or is a format missing? Say which formats you used, which browser, and what the page told you.</p>
@@ -42,7 +47,7 @@
     <a class="btn" href={request} target="_blank" rel="noopener">Ask for a format</a>
     {#if SITE.email}<a class="btn" href="mailto:{SITE.email}">{SITE.email}</a>{/if}
   </div>
-  <p class="small">Both open a form on GitHub, which needs a free account. What you write there is public.</p>
+  <p class="small">{SITE.email ? 'The first two' : 'Both'} open a form on GitHub, which needs a free account. What you write there is public.</p>
 </section>
 
 <style>

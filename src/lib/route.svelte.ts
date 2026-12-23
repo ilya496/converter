@@ -1,10 +1,16 @@
 import { findPair, type Pair } from './pairs.ts';
 
+/** Pages that are only text, without a converter. */
+const TEXTS = ['conversions', 'privacy'] as const;
+
 const read = () => (typeof location === 'undefined' ? '' : location.pathname.replace(/^\/|\/$/g, ''));
 
 class Route {
   slug = $state(read());
   pair: Pair | null = $derived(findPair(this.slug));
+  kind: 'home' | 'pair' | (typeof TEXTS)[number] | 'missing' = $derived(!this.slug ? 'home' : this.pair ? 'pair' : (TEXTS.find((t) => t === this.slug) ?? 'missing'));
+  /** The page has a place for files. */
+  tool = $derived(this.kind === 'home' || this.kind === 'pair');
   constructor() {
     if (typeof window !== 'undefined') addEventListener('popstate', () => (this.slug = read()));
   }
@@ -21,7 +27,8 @@ export function onLinkClick(e: MouseEvent) {
   if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const a = (e.target as Element).closest?.('a');
   if (!a || a.origin !== location.origin || a.target || a.hasAttribute('download') || a.pathname === location.pathname) return;
-  if (a.pathname !== '/' && !findPair(a.pathname.replace(/^\/|\/$/g, ''))) return;
+  const slug = a.pathname.replace(/^\/|\/$/g, '');
+  if (slug && !findPair(slug) && !TEXTS.some((t) => t === slug)) return;
   e.preventDefault();
   route.go(a.pathname);
 }

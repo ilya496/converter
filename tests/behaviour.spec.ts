@@ -169,7 +169,7 @@ test('losing the connection during the engine download is explained', async ({ p
 
 test('converter pages preselect the format, and links keep added files', async ({ page }) => {
   await page.goto('/png-to-webp');
-  await expect(page).toHaveTitle('PNG to WebP converter');
+  await expect(page).toHaveTitle('PNG to WebP converter: free, no upload');
   await add(page, 'photo.png');
   await expect(page.getByRole('button', { name: 'Convert 1 image to WebP' })).toBeVisible();
   await page.getByRole('link', { name: 'Converter' }).click();

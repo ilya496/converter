@@ -1,9 +1,10 @@
 import { cpSync, readFileSync } from 'node:fs';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, type Plugin } from 'vite';
-import { HEADERS, ISOLATION } from './scripts/headers.ts';
+import { headers, ISOLATION } from './scripts/headers.ts';
 import { packed } from './scripts/packed.ts';
 import { pages } from './scripts/pages.ts';
+import { adsLive } from './src/lib/site.ts';
 
 const PDFJS = `pdfjs-${JSON.parse(readFileSync('node_modules/pdfjs-dist/package.json', 'utf8')).version}`;
 
@@ -25,5 +26,5 @@ export default defineConfig({
   optimizeDeps: { exclude: ['@ffmpeg/ffmpeg', '@jsquash/avif', '@jsquash/webp'] },
   build: { target: 'es2022', chunkSizeWarningLimit: 4000, modulePreload: { polyfill: false } },
   server: { headers: ISOLATION },
-  preview: { headers: HEADERS },
+  preview: { headers: headers(adsLive) },
 });

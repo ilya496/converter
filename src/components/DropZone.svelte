@@ -24,13 +24,13 @@
   {/if}
   <h1 class={{ paired: !!pair }}>
     {#if dragging}Let go to add the files
-    {:else if pair}<span class="mouse">Drop {from} files here to turn them into {to}</span><span class="touch">Choose {from} files to turn into {to}</span>
+    {:else if pair}Convert {from} to {to}
     {:else}<span class="mouse">Drop files here to convert them</span><span class="touch">Choose files to convert</span>{/if}
   </h1>
   <p class="next" role="status">
     {#if session.failed}The converter could not be loaded. Check your internet connection, then add the files again.
     {:else if session.opening}Opening {session.opening} {session.opening === 1 ? 'file' : 'files'}…
-    {:else if pair}{pairAdvice(pair.from, pair.to) ?? 'Add as many files as you like.'}
+    {:else if pair}<span class="mouse">Drop {from} files here.</span><span class="touch">Choose your {from} files.</span> {pairAdvice(pair.from, pair.to) ?? 'You can add many at once.'}
     {:else}Next, you pick the new format and download the result.{/if}
   </p>
   <div class="actions">

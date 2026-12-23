@@ -53,6 +53,7 @@
       {/each}
     </div>
   {/if}
+  <p><a class="all" href="/conversions">See all {allPairs().length} conversions</a></p>
 </section>
 
 <style>
@@ -72,5 +73,6 @@
   a:hover { background: var(--go); color: var(--on-go); }
   .arrow { display: inline-flex; color: var(--muted); }
   a:hover .arrow { color: inherit; }
+  .all { display: inline-flex; min-height: 2.75rem; padding: 0; border: 0; text-decoration: underline; }
   .muted { color: var(--muted); }
 </style>
