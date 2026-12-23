@@ -1,6 +1,7 @@
 /** Checks what is inside the results, and what people see along the way. */
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
+import { SITE } from '../src/lib/site.ts';
 import { add, convertAndSave, identify, pdfText, pick, probe, text, unzip } from './helpers.ts';
 
 test.beforeEach(({ page }) => page.goto('/').then(() => {}));
@@ -186,7 +187,7 @@ test('converter pages preselect the format, and links keep added files', async (
   await expect(page).toHaveTitle('PNG to WebP converter: free, no upload');
   await add(page, 'photo.png');
   await expect(page.getByRole('button', { name: 'Convert 1 image to WebP' })).toBeVisible();
-  await page.getByRole('link', { name: 'Converter' }).click();
+  await page.getByRole('link', { name: SITE.name, exact: true }).click();
   await expect(page.getByText('photo.png')).toBeVisible();
 });
 

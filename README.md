@@ -1,4 +1,4 @@
-# Converter
+# Pleat
 
 A website that converts images, video, audio, documents and data files. Everything runs in the browser, so there is no server and files are never uploaded.
 

@@ -246,7 +246,7 @@ test.describe('statistics', () => {
 
     await page.getByRole('link', { name: 'All conversions' }).last().click();
     await expect.poll(async () => (await events(page, 'page_view')).map((e) => [e.page_title, e.page_location.replace(base, '')])).toEqual([
-      ['HEIC to JPG converter: free, no upload', '/heic-to-jpg?utm_source=friend'], ['All file conversions | Converter', '/conversions'],
+      ['HEIC to JPG converter: free, no upload', '/heic-to-jpg?utm_source=friend'], ['All file conversions | Pleat', '/conversions'],
     ]);
     expect(JSON.stringify(await sent(page))).not.toMatch(/secret|holiday/i);
     expect(await page.evaluate(() => (window as unknown as { clicked: string[] }).clicked.filter((name) => name))).toEqual([]);

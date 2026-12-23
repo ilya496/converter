@@ -3,7 +3,7 @@ const env: Record<string, string | undefined> = (import.meta as { env?: Record<s
 
 /** Details about the site itself, in one place. */
 export const SITE = {
-  name: 'Converter',
+  name: 'Pleat',
   /** Where the site lives. Search engines and link previews need it. */
   url: (env.VITE_SITE_URL ?? 'https://ilytracer.com').replace(/\/+$/, ''),
   repo: 'https://github.com/ilya496/converter',
