@@ -233,9 +233,12 @@ test.describe('statistics', () => {
     await page.goto(`${base}/heic-to-jpg?utm_source=friend`);
     await page.getByRole('button', { name: 'Allow', exact: true }).click();
     await expect.poll(() => asked).toEqual([`https://www.googletagmanager.com/gtag/js?id=${STATS}`]);
-    expect((await sent(page))[0]).toEqual(['consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }]);
-    expect((await sent(page)).slice(1, 4).map((e) => e[0])).toEqual(['set', 'js', 'config']);
-    expect((await sent(page))[1][1]).toMatchObject({ send_page_view: false, allow_google_signals: false, cookie_expires: 180 * 86_400 });
+    expect((await sent(page)).slice(0, 2)).toEqual([
+      ['consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }],
+      ['consent', 'update', { analytics_storage: 'granted' }],
+    ]);
+    expect((await sent(page)).slice(2, 5).map((e) => e[0])).toEqual(['set', 'js', 'config']);
+    expect((await sent(page))[2][1]).toMatchObject({ send_page_view: false, allow_google_signals: false, cookie_expires: 180 * 86_400 });
 
     await page.getByTestId('file-input').setInputFiles([
       { name: 'Secret holiday.heic', mimeType: 'image/heic', buffer: readFileSync(fixture('photo.heic')) },

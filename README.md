@@ -55,6 +55,8 @@ Google Analytics is on when `ANALYTICS` in `src/lib/site.ts` (or `VITE_GA_ID`) h
 
 The site sends two events: `page_view`, and `convert` with `conversion` (such as `heic-to-jpg` or `merge-pdf`) and `result` (`done` or `failed`). File names are never sent. Turn off "Enhanced measurement" for the web stream in Google Analytics: it would count page views twice.
 
+Under Admin → Consent settings, Google Analytics calls it urgent that all ad signals are "denied". That is correct as long as visitors are only asked about statistics, and the statistics are complete without them. Never set the ad signals to "granted" without asking visitors.
+
 Once ads are on, Google shows its own consent message in Europe. Bring the two questions together then, so that nobody is asked twice.
 
 ## Where things are

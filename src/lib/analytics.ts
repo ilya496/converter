@@ -31,7 +31,10 @@ export function start() {
   w.gtag = function () { (w.dataLayer ??= []).push(arguments); };
   if (loaded) return;
   loaded = true;
-  w.gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  // Google expects both steps: a "no" to everything first, then what the visitor has allowed. This only runs after a yes.
+  // Visitors are asked about statistics and not about ads, so the ad signals have to stay at "denied".
+  w.gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  w.gtag('consent', 'update', { analytics_storage: 'granted' });
   const settings = {
     send_page_view: false, // pageView() below does it, because most page changes here happen without a reload.
     allow_google_signals: false, allow_ad_personalization_signals: false, cookie_expires: DAYS * DAY,
