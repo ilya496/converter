@@ -3,15 +3,16 @@ import { render } from 'svelte/server';
 import App from './App.svelte';
 import Rest from './components/Rest.svelte';
 import { describe } from './lib/guide.ts';
+import { HUBS } from './lib/hubs.ts';
 import { allPairs } from './lib/pairs.ts';
 import { route } from './lib/route.svelte.ts';
 import { TOOLS } from './lib/tools.ts';
 
 /** Every page for search engines. The page for wrong addresses, "404", is not one of them. */
-export const slugs = ['', ...TOOLS.map((t) => t.slug), 'conversions', 'privacy', ...allPairs().map((p) => p.slug)];
+export const slugs = ['', ...TOOLS.map((t) => t.slug), ...HUBS.map((h) => h.slug), 'conversions', 'privacy', ...allPairs().map((p) => p.slug)];
 
 const DESCRIPTIONS: Record<string, string> = {
-  home: 'Convert images, video, audio and documents, merge and sign PDFs, compress photos. Free, and everything runs in your browser, so nothing is uploaded.',
+  home: 'Convert images, video, audio and documents, merge and sign PDFs, compress photos. Free, and it all happens in your browser: no file is uploaded.',
   conversions: `All ${allPairs().length} file conversions in one list: images, video, audio, documents and data. Free, and your files are never uploaded.`,
   privacy: 'Your files never leave your device. What this site stores, what it does not, and which other companies are involved.',
   missing: 'This page does not exist.',
@@ -20,5 +21,5 @@ const DESCRIPTIONS: Record<string, string> = {
 export function page(slug: string) {
   route.slug = slug;
   const { head, body } = render(App);
-  return { head, body, rest: render(Rest).body, kind: route.kind, description: route.pair ? describe(route.pair) : route.tool ? HELP[route.tool.slug].description : DESCRIPTIONS[route.kind] };
+  return { head, body, rest: render(Rest).body, kind: route.kind, description: route.pair ? describe(route.pair) : route.tool || route.hub ? HELP[slug].description : DESCRIPTIONS[route.kind] };
 }

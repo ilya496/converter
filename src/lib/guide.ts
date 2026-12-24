@@ -141,9 +141,9 @@ export function changes({ from, to }: Pair): string[] {
 
     case 'data': {
       const table = ['csv', 'tsv', 'xlsx'];
-      const [flat, toFlat] = [table.includes(from), table.includes(to)];
+      const [flat, toFlat] = [table.includes(from), table.includes(to) || to === 'pdf'];
       out.push(
-        from === 'xlsx' && (toFlat ? `If the workbook has several sheets, you get one ${B} file for each.` : 'If the workbook has several sheets, each one becomes a named list.'),
+        from === 'xlsx' && (to === 'pdf' ? 'If the workbook has several sheets, each one starts on a new page under its name.' : toFlat ? `If the workbook has several sheets, you get one ${B} file for each.` : 'If the workbook has several sheets, each one becomes a named list.'),
         from === 'xlsx' && 'Formulas are saved as their results. Colors, charts and other formatting are left out.',
         flat && from !== 'xlsx' && 'Codes such as 00701 keep their leading zeros.',
         from === 'csv' && 'Files with semicolons instead of commas are recognized too.',
@@ -156,6 +156,8 @@ export function changes({ from, to }: Pair): string[] {
         to === 'toml' && 'TOML has no empty value, so empty fields are left out.',
         to === 'csv' && 'If Excel shows everything in one column, convert again with semicolons as the separator.',
         to === 'xlsx' && 'The first row is bold and stays in view when you scroll.',
+        to === 'pdf' && 'The first row is repeated at the top of every page, and numbers line up on the right.',
+        to === 'pdf' && 'Wide tables get smaller text and a page on its side. If that is not enough, they continue on more pages with the first column repeated.',
       );
     }
   }

@@ -1,6 +1,6 @@
 # Pleat
 
-A website that converts images, video, audio, documents and data files, with tools for PDFs, pictures and videos: merge, split, compress, sign, read text, crop, resize, remove backgrounds and trim. Everything runs in the browser, so there is no server and files are never uploaded.
+A website that converts images, video, audio, documents and data files, with tools for PDFs, pictures and videos: merge, split, compress, sign, read text, crop, resize, remove backgrounds and trim. All of that runs in the browser, so files are never uploaded. Only the link shortener needs a server, a small Cloudflare Worker.
 
 ```sh
 npm install
@@ -17,11 +17,20 @@ npm test         # converts every format to every other (needs ffmpeg, ImageMagi
 
 The site runs on Cloudflare, which builds and publishes it on every push. `wrangler.jsonc` holds the settings.
 
-Any other static host works too, as long as it serves `heic-to-jpg.html` at `/heic-to-jpg` and `404.html` for wrong addresses, from the root of a domain. The largest file is 19 MB (Cloudflare allows 25). Large files are only downloaded when they are needed, once: 12 MB for video and audio that the browser cannot convert by itself, about 5 MB for reading text, and about 45 MB for removing backgrounds.
+Any other static host works too, but without the link shortener, as long as it serves `heic-to-jpg.html` at `/heic-to-jpg` and `404.html` for wrong addresses, from the root of a domain. The largest file is 19 MB (Cloudflare allows 25). Large files are only downloaded when they are needed, once: 12 MB for video and audio that the browser cannot convert by itself, about 5 MB for reading text, and about 45 MB for removing backgrounds.
 
 The build writes the recommended headers to `dist/_headers`, which Cloudflare and Netlify read. On other hosts, copy them into the server settings. Two of them (`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`) let ffmpeg use several processor cores. On a host that cannot set headers, such as GitHub Pages, the service worker adds them from the second page view. Until then ffmpeg runs on one core, which is slower but works.
 
 The contact section links to GitHub issues, and to the address in `email` in `src/lib/site.ts` if there is one.
+
+## Short links
+
+`/s/name` and `/api/links` are answered by `worker/index.ts`. The links are in a Durable Object, a small database that Cloudflare creates with the first publish. Everything else is delivered as finished files and does not run the script.
+
+- **Limits.** Cloudflare's free plan allows 100,000 requests a day to the script. Above that, short links stop until midnight UTC, while the rest of the site keeps working. One visitor can make 10 links a minute and 100 a day.
+- **Scams.** A link is refused if Cloudflare's [name service for families](https://developers.cloudflare.com/1.1.1.1/setup/) blocks its website, and checked again when somebody opens it more than a day later. This does not catch everything. Watch the mailbox for reports, and Google Search Console under "Security issues".
+- **Removing a link.** Set a long random password once with `npx wrangler secret put ADMIN_KEY`. Then `curl -X DELETE -H "Authorization: Bearer PASSWORD" https://ilytracer.com/api/links/NAME` turns off any link. It takes up to five minutes to stop everywhere.
+- **Trying it out.** `npx wrangler dev` runs the site with its server part on port 8787. `npm run dev` passes short links on to it.
 
 ## Search engines
 
@@ -58,7 +67,10 @@ Once ads are on, Google shows its own consent message in Europe. Bring the two q
 | `src/lib/guide.ts` | The text under each converter |
 | `src/lib/extra.ts` | Longer help, with measured file sizes, for the most used ones |
 | `src/lib/tools.ts` | Every tool: its name, texts and the files it takes |
-| `src/lib/toolguide.ts` | The text under each tool. Keep it true when a tool changes |
+| `src/lib/toolguide.ts` | The text under each tool and group converter. Keep it true when a tool changes |
+| `src/lib/hubs.ts` | Converters for a whole group of formats, such as `/video-converter` |
+| `src/lib/linkrules.ts` | Which links can be shortened, for the page and the server |
+| `worker/` | The server part of the link shortener |
 | `src/tools/` | The tools themselves, each loaded only on its own page |
 | `src/lib/bench.svelte.ts` | The files of the tool pages, and handing results from one tool to the next |
 | `src/lib/languages.ts` | Languages for reading text. Each needs a `@tesseract.js-data` package |

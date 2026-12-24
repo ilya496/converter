@@ -1,4 +1,5 @@
 import { tick } from 'svelte';
+import { findHub, type Hub } from './hubs.ts';
 import { findPair, pairTitle, type Pair } from './pairs.ts';
 import { SITE } from './site.ts';
 import { findTool, type Tool } from './tools.ts';
@@ -13,12 +14,17 @@ class Route {
   pair: Pair | null = $derived(findPair(this.slug));
   /** One of the tools in src/tools/, such as "Merge PDF". */
   tool: Tool | null = $derived(findTool(this.slug));
-  kind: 'home' | 'pair' | 'tool' | (typeof TEXTS)[number] | 'missing' = $derived(!this.slug ? 'home' : this.pair ? 'pair' : this.tool ? 'tool' : (TEXTS.find((t) => t === this.slug) ?? 'missing'));
+  /** A converter for a whole group of formats, such as "Image converter". */
+  hub: Hub | null = $derived(findHub(this.slug));
+  /** The format this page is about. It is chosen as soon as files arrive. */
+  to: string | undefined = $derived(this.pair?.to ?? this.hub?.to);
+  kind: 'home' | 'pair' | 'hub' | 'tool' | (typeof TEXTS)[number] | 'missing' = $derived(!this.slug ? 'home' : this.pair ? 'pair' : this.hub ? 'hub' : this.tool ? 'tool' : (TEXTS.find((t) => t === this.slug) ?? 'missing'));
   /** The page converts files. */
-  converts = $derived(this.kind === 'home' || this.kind === 'pair');
+  converts = $derived(this.kind === 'home' || this.kind === 'pair' || this.kind === 'hub');
   title = $derived.by(() => {
     switch (this.kind) {
       case 'pair': return pairTitle(this.pair!);
+      case 'hub': return this.hub!.title;
       case 'tool': return this.tool!.title;
       case 'conversions': return `All file conversions | ${SITE.name}`;
       case 'privacy': return `Privacy | ${SITE.name}`;
@@ -44,7 +50,7 @@ export function onLinkClick(e: MouseEvent) {
   const a = (e.target as Element).closest?.('a');
   if (!a || a.origin !== location.origin || a.target || a.hasAttribute('download') || a.pathname === location.pathname) return;
   const slug = a.pathname.replace(/^\/|\/$/g, '');
-  if (slug && !findPair(slug) && !findTool(slug) && !TEXTS.some((t) => t === slug)) return;
+  if (slug && !findPair(slug) && !findHub(slug) && !findTool(slug) && !TEXTS.some((t) => t === slug)) return;
   e.preventDefault();
   route.go(a.pathname, a.hash);
 }

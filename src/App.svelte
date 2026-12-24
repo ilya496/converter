@@ -2,6 +2,7 @@
   import DropZone from './components/DropZone.svelte';
   import Finder from './components/Finder.svelte';
   import Icon from './components/Icon.svelte';
+  import LinkStart from './components/LinkStart.svelte';
   import ToolGrid from './components/ToolGrid.svelte';
   import ToolStart from './components/ToolStart.svelte';
   import { bench } from './lib/bench.svelte.ts';
@@ -13,6 +14,8 @@
   let depth = $state(0);
   const dragging = $derived(depth > 0);
   const work = $derived(session.workspace);
+  /** The tool of this page, if it works on files. Files dropped on the link shortener go to the converter instead. */
+  const tool = $derived(route.tool?.opens.length ? route.tool : null);
 
   $effect(() => {
     // A file may have been chosen in the moment before the page became interactive.
@@ -22,7 +25,7 @@
   });
   bench.choose = () => input.click();
   $effect(() => {
-    if (route.tool) void bench.open(route.tool).catch(() => {});
+    if (tool) void bench.open(tool).catch(() => {});
   });
 
   // The tab title shows progress, so people can work elsewhere while a long video converts.
@@ -35,7 +38,7 @@
     wasActive = n > 0;
   });
   const title = $derived.by(() => {
-    if (route.tool && bench.progress !== null) return `${Math.round(bench.progress * 100)}%. ${name}`;
+    if (tool && bench.progress !== null) return `${Math.round(bench.progress * 100)}%. ${name}`;
     const run = work?.store.activeJobs ?? [];
     if (!run.length) return finished ? `Done. ${name}` : name;
     const p = run.length === 1 ? run[0].progress : null;
@@ -53,7 +56,7 @@
   });
 
   function add(files: File[]) {
-    if (route.tool) return void bench.add(route.tool, files);
+    if (tool) return void bench.add(tool, files);
     if (files.length && !route.converts) route.go('/');
     void session.add(files);
   }
@@ -61,7 +64,7 @@
     add([...(input.files ?? [])]);
     input.value = '';
   }
-  const choose = () => { if (route.tool) bench.expect(route.tool); input.click(); };
+  const choose = () => { if (tool) bench.expect(tool); input.click(); };
 
   const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
 
@@ -102,7 +105,7 @@
   <title>{title}</title>
 </svelte:head>
 <svelte:window
-  ondragenter={(e) => { if (hasFiles(e)) { e.preventDefault(); if (!depth++ && route.tool) bench.expect(route.tool); } }}
+  ondragenter={(e) => { if (hasFiles(e)) { e.preventDefault(); if (!depth++ && tool) bench.expect(tool); } }}
   ondragleave={(e) => { if (hasFiles(e)) depth = Math.max(0, depth - 1); }}
   ondragover={(e) => { if (hasFiles(e)) e.preventDefault(); }}
   ondrop={drop}
@@ -111,27 +114,29 @@
 />
 <svelte:document onvisibilitychange={() => { if (!document.hidden) finished = false; }} />
 
-<input bind:this={input} type="file" multiple={route.tool?.many ?? true} accept={route.tool?.accept} onchange={picked} class="sr" tabindex="-1" aria-hidden="true" data-testid="file-input" />
+<input bind:this={input} type="file" multiple={tool?.many ?? true} accept={tool?.accept} onchange={picked} class="sr" tabindex="-1" aria-hidden="true" data-testid="file-input" />
 
 <div class="page">
   <header>
     <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" />{SITE.name}</a>
     <nav aria-label="Site"><a href="/#tools">Tools</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
-    <p><Icon name="lock" size={18} />Your files stay on this device</p>
+    <!-- Links are stored on a server, so this would mislead next to them. -->
+    {#if tool || !route.tool}<p><Icon name="lock" size={18} />Your files stay on this device</p>{/if}
   </header>
 
-  {#if route.tool}<main>
+  {#if route.tool && !tool}<main><LinkStart tool={route.tool} /></main>
+  {:else if tool}<main>
     {#if bench.view && bench.pieces.length}
-      {#key bench.round}<bench.view tool={route.tool} pieces={bench.pieces} />{/key}
-    {:else}<ToolStart tool={route.tool} {dragging} {choose} />{/if}
+      {#key bench.round}<bench.view {tool} pieces={bench.pieces} />{/key}
+    {:else}<ToolStart {tool} {dragging} {choose} />{/if}
   </main>
   {:else if route.converts}<main>
-    {#if work && session.working}<work.Workspace {dragging} {choose} />{:else}<DropZone pair={route.pair} {dragging} {choose} />{/if}
-    {#if !work?.store.items.length && !route.pair}<ToolGrid />{/if}
-    {#if !work?.store.items.length}<Finder pair={route.pair} />{/if}
+    {#if work && session.working}<work.Workspace {dragging} {choose} />{:else}<DropZone pair={route.pair} hub={route.hub} {dragging} {choose} />{/if}
+    {#if !work?.store.items.length && route.kind === 'home'}<ToolGrid />{/if}
+    {#if !work?.store.items.length}<Finder pair={route.pair} hub={route.hub} />{/if}
   </main>{/if}
 </div>
-<div class="sr" role="status" aria-live="polite">{route.tool ? bench.announcement : (work?.store.announcement ?? '')}</div>
+<div class="sr" role="status" aria-live="polite">{tool ? bench.announcement : (work?.store.announcement ?? '')}</div>
 
 <style>
   header { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s5); margin-bottom: calc(var(--s3) * -1); }

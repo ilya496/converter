@@ -1,7 +1,8 @@
 <script lang="ts">
   import { FORMATS, type Kind } from '../lib/formats.ts';
+  import { HUBS } from '../lib/hubs.ts';
   import { allPairs } from '../lib/pairs.ts';
-  import { TOOLS } from '../lib/tools.ts';
+  import { GROUPS, TOOLS } from '../lib/tools.ts';
 
   const KINDS: [Kind, string][] = [['image', 'Images'], ['video', 'Video'], ['audio', 'Audio'], ['document', 'Documents'], ['data', 'Data']];
   const all = allPairs();
@@ -16,7 +17,8 @@
   <section style:--hue="var(--ink)">
     <h2 class="dark">Tools</h2>
     <dl>
-      {#each ['PDF', 'Pictures', 'Video and sound'] as g (g)}
+      <div><dt>Converters</dt><dd>{#each HUBS as h (h.slug)}<a href="/{h.slug}">{h.name}</a>{/each}</dd></div>
+      {#each GROUPS as g (g)}
         <div><dt>{g}</dt><dd>{#each TOOLS.filter((t) => t.group === g) as t (t.slug)}<a href="/{t.slug}">{t.name}</a>{/each}</dd></div>
       {/each}
     </dl>

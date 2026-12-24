@@ -14,11 +14,11 @@ export function allPairs(): Pair[] {
 export const findPair = (slug: string) => allPairs().find((p) => p.slug === slug) ?? null;
 
 export const POPULAR: { kind: Kind; title: string; pairs: Pair[] }[] = [
-  { kind: 'image', title: 'Images', pairs: ['heic-jpg', 'webp-png', 'png-jpg', 'jpg-pdf', 'svg-png', 'jpg-webp', 'avif-jpg', 'png-ico'] },
-  { kind: 'video', title: 'Video', pairs: ['mov-mp4', 'mp4-mp3', 'mp4-gif', 'mkv-mp4', 'webm-mp4', 'gif-mp4', 'avi-mp4', 'mp4-webm'] },
-  { kind: 'audio', title: 'Audio', pairs: ['wav-mp3', 'm4a-mp3', 'flac-mp3', 'mp3-wav', 'ogg-mp3', 'opus-mp3', 'wma-mp3', 'wav-flac'] },
-  { kind: 'document', title: 'Documents', pairs: ['pdf-jpg', 'docx-pdf', 'pdf-docx', 'md-pdf', 'epub-pdf', 'html-pdf', 'docx-md', 'md-docx'] },
-  { kind: 'data', title: 'Data', pairs: ['csv-xlsx', 'xlsx-csv', 'json-csv', 'csv-json', 'xml-json', 'json-xml', 'yaml-json', 'json-yaml'] },
+  { kind: 'image', title: 'Images', pairs: ['heic-jpg', 'webp-jpg', 'jpg-pdf', 'webp-png', 'png-jpg', 'jpg-png', 'heic-pdf', 'png-pdf', 'svg-png', 'png-ico'] },
+  { kind: 'video', title: 'Video', pairs: ['mp4-mp3', 'mov-mp4', 'mp4-gif', 'mov-mp3', 'webm-mp4', 'mkv-mp4', 'mp4-wav', 'mp4-mov', 'gif-mp4', 'avi-mp4'] },
+  { kind: 'audio', title: 'Audio', pairs: ['m4a-mp3', 'wav-mp3', 'mp3-wav', 'flac-mp3', 'm4a-wav', 'ogg-mp3', 'opus-mp3', 'wma-mp3', 'aac-mp3', 'wav-flac'] },
+  { kind: 'document', title: 'Documents', pairs: ['pdf-docx', 'docx-pdf', 'pdf-jpg', 'pdf-png', 'epub-pdf', 'html-pdf', 'txt-pdf', 'md-pdf', 'docx-md', 'md-docx'] },
+  { kind: 'data', title: 'Data', pairs: ['xlsx-pdf', 'xlsx-csv', 'csv-xlsx', 'csv-pdf', 'json-csv', 'csv-json', 'xlsx-json', 'json-xlsx', 'xml-json', 'yaml-json'] },
 ].map((g) => ({ ...g, kind: g.kind as Kind, pairs: g.pairs.map((s) => pair(...(s.split('-') as [string, string]))) }));
 
 /** Matches "mp4 to mp3", "jpeg png", "iphone photo" and so on, best matches first. */
@@ -58,6 +58,8 @@ export function pairAdvice(from: string, to: string): string | null {
   if (from === 'docx' && to === 'pdf') return 'Text, headings, lists, tables and images carry over. Fonts, headers and page breaks can differ from Word.';
   if (from === 'heic') return 'HEIC is what iPhones save photos as. Many apps and websites cannot open it.';
   if (to === 'ico') return 'Makes one icon file with several sizes inside, ready to use as a website favicon.';
+  if (from === 'xlsx' && to === 'pdf') return 'Every sheet becomes a clean table. Colors, charts and number formats from Excel are not carried over.';
+  if (FORMATS[from].kind === 'data' && to === 'pdf') return 'The rows become a table. The page turns sideways by itself if the table is wide.';
   if (from === 'gif' && ['mp4', 'webm', 'mov'].includes(to)) return 'Keeps the animation, usually in a much smaller file.';
   if (from === 'gif' && ['png', 'jpg'].includes(to)) return 'Saves the first frame as a still picture.';
   if (to === 'gif' && FORMATS[from].kind === 'video') return 'GIFs have no sound and get large quickly. Short clips work best.';

@@ -198,7 +198,7 @@ export const EXTRA: Record<string, Extra> = {
     problems: [
       ['The page says the video has no sound', 'Many screen recordings are silent. Play the video with the volume up to check.'],
       ['The MP3 is too quiet', 'The volume stays as it is in the video. A free sound editor such as Audacity can raise it.'],
-      ['You only need a part of it', 'The whole length is converted. Cut the MP3 in a sound editor afterwards.'],
+      ['You only need a part of it', 'The whole length is converted here. Cut the MP3 with [Trim audio](/trim-audio) afterwards.'],
     ],
   },
 

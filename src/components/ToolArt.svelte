@@ -71,6 +71,22 @@
     <rect class="hue pale" x="8" y="22" width="104" height="36" /><path class="holes" d="M34 22h2v36h-2zM60 22h2v36h-2zM86 22h2v36h-2z" />
     <g class="t-keep"><rect class="hue" x="34" y="22" width="52" height="36" /><path class="soft" d="M53 32l14 8-14 8z" /></g>
     <path class="act t-left" d="M27 16h7v48h-7z" /><path class="act t-right" d="M86 16h7v48h-7z" />
+  {:else if slug === 'rotate-pdf'}
+    <g class="u-sheet">{@render paper(40, 14, 40, 52)}{@render lines(47, 32, [26, 20, 26, 14])}</g>
+    <path class="act stroke" d="M84 6a37 37 0 0 1 17 29m-9-6 9 8 7-10" />
+  {:else if slug === 'delete-pdf-pages'}
+    {@render paper(8, 18, 32, 44)}{@render lines(14, 34, [20, 16, 20])}
+    <g class="d-page">{@render paper(44, 18, 32, 44)}{@render lines(50, 34, [20, 18, 12])}</g>
+    {@render paper(80, 18, 32, 44)}{@render lines(86, 34, [20, 20, 14])}
+    <path class="act stroke d-cross" pathLength="1" d="M49 29l22 22" /><path class="act stroke d-cross" pathLength="1" d="M71 29L49 51" />
+  {:else if slug === 'mute-video'}
+    <rect class="hue" x="18" y="10" width="84" height="60" /><path class="holes" d="M22 15h5v5h-5zm0 15h5v5h-5zm0 15h5v5h-5zm0 15h5v5h-5zM93 15h5v5h-5zm0 15h5v5h-5zm0 15h5v5h-5zm0 15h5v5h-5z" />
+    <path class="figure white" d="M36 33v14h9l12 10V23L45 33z" />
+    <path class="line big n-wave" d="M64 32a11 11 0 0 1 0 16" /><path class="line big n-wave" d="M71 26a20 20 0 0 1 0 28" />
+    <path class="act stroke n-cross" pathLength="1" d="M66 32l16 16" /><path class="act stroke n-cross" pathLength="1" d="M82 32L66 48" />
+  {:else if slug === 'url-shortener'}
+    <g class="l-ribbon">{#each { length: 8 }, i}<g class={['l-pleat', { back: i % 2 }]} style:transform-origin="{8 + (i + (i % 2)) * 13}px 40px"><rect class="hue" x={8 + i * 13} y="27" width="13.3" height="26" /><path class="line" d="M{8 + i * 13} 40h13.300" /></g>{/each}</g>
+    <path class="act l-end" d={sheet(72, 25, 40, 30, 9)} /><path class="l-end l-line" d="M80 40h20" />
   {:else}
     {#each WAVE as h, i}<path class={['bar', 'stroke', { pale: i < 3 || i > 10 }]} style:--i={i} d="M{14 + i * 7} {40 - h / 2}v{h}" />{/each}
     <path class="act t-left" d="M28 10h5v60h-5z" /><path class="act t-right" d="M88 10h5v60h-5z" />
@@ -96,6 +112,10 @@
   .ghost { fill: none; stroke: var(--edge); stroke-width: 1.5; stroke-dasharray: 4 3; }
   .figure { fill: var(--go); stroke: #17201d; stroke-width: 0; }
   .bar { stroke: var(--hue); stroke-width: 4; }
+  .white { fill: #fff; }
+  .d-cross, .n-cross { stroke-dasharray: 1; }
+  .l-pleat.back rect { filter: brightness(0.72); }
+  .l-line { fill: none; stroke: #17201d; stroke-width: 3.4; }
   g, path { transform-box: view-box; }
 
   /* Where things stand before anything moves. */
@@ -111,6 +131,10 @@
   .r-pic { transform: scale(0.74); transform-origin: 14px 74px; }
   .k-keep { clip-path: inset(14px 22px); }
   .b-back { clip-path: inset(0 42px 0 0); } .b-line { transform: translateX(-39px); }
+  .u-sheet { transform: rotate(-16deg); transform-origin: 60px 40px; }
+  .d-page { opacity: 0.45; }
+  .n-wave { opacity: 0.35; }
+  .l-ribbon { transform: scaleX(0.6); transform-origin: 8px 40px; } .l-pleat { transform: skewY(20deg); } .l-pleat.back { transform: skewY(-20deg); }
   .v-film { transform: scaleX(0.84); transform-origin: 60px 40px; } .v-left { transform: translateX(6px); } .v-right { transform: translateX(-6px); }
 
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) :is(g, path) { animation-duration: 1.5s; animation-iteration-count: infinite; animation-direction: alternate; animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
@@ -134,6 +158,14 @@
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .v-film { animation-name: squeeze; }
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .v-left { animation-name: vl; }
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .v-right { animation-name: vr; }
+  :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .u-sheet { animation-name: spin; }
+  :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .d-page { animation-name: leave; }
+  :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) :is(.d-cross, .n-cross) { animation-name: write; }
+  :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .n-wave { animation-name: hush; }
+  :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .l-ribbon { animation-name: gather; }
+  :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .l-pleat { animation-name: pleat; }
+  :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .l-pleat.back { animation-name: pleatback; }
+  :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .l-end { animation-name: arrive; }
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .t-left { animation-name: tl; }
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .t-right { animation-name: tr; }
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .bar { animation-name: beat; animation-duration: 0.5s; animation-delay: calc(var(--i) * -90ms); transform-origin: 0 40px; }
@@ -158,6 +190,13 @@
   @keyframes squeeze { 0% { transform: none; } 90%, 100% { transform: scaleX(0.55); } }
   @keyframes vl { 0% { transform: none; } 90%, 100% { transform: translateX(16px); } }
   @keyframes vr { 0% { transform: none; } 90%, 100% { transform: translateX(-16px); } }
+  @keyframes spin { 0%, 10% { transform: rotate(-90deg); } 80%, 100% { transform: none; } }
+  @keyframes leave { 0%, 25% { opacity: 1; transform: none; } 100% { opacity: 0.12; transform: translateY(12px); } }
+  @keyframes hush { 0%, 20% { opacity: 1; } 70%, 100% { opacity: 0; } }
+  @keyframes gather { 0%, 12% { transform: none; } 85%, 100% { transform: scaleX(0.42); } }
+  @keyframes pleat { 0%, 12% { transform: none; } 85%, 100% { transform: skewY(34deg); } }
+  @keyframes pleatback { 0%, 12% { transform: none; } 85%, 100% { transform: skewY(-34deg); } }
+  @keyframes arrive { 0%, 45% { opacity: 0; transform: translateX(-26px); } 90%, 100% { opacity: 1; transform: translateX(-14px); } }
   @keyframes tl { 0% { transform: translateX(-20px); } 90%, 100% { transform: translateX(6px); } }
   @keyframes tr { 0% { transform: translateX(18px); } 90%, 100% { transform: translateX(-10px); } }
   @keyframes beat { from { transform: scaleY(1); } to { transform: scaleY(0.6); } }

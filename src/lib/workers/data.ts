@@ -3,8 +3,8 @@ import { ConvertError } from '../types.ts';
 import type { Payload, Report, WorkerResult } from './shared.ts';
 
 type Scalar = string | number | boolean | null;
-type Row = Scalar[];
-interface Table { name: string; rows: Row[] }
+export type Row = Scalar[];
+export interface Table { name: string; rows: Row[] }
 /** Spreadsheet-like formats read into tables, the others into plain JavaScript values. */
 type Doc = { tables: Table[] } | { value: unknown };
 
@@ -52,6 +52,10 @@ export async function convertData(p: Extract<Payload, { op: 'data' }>, report: R
       };
     }
     case 'xlsx': return { files: [{ blob: await toXlsx(toTables(doc, p.base, notes)) }], notes };
+    case 'pdf': {
+      const out = await (await import('./pdfwriter.ts')).writeTables(toTables(doc, p.base, notes), p.base, String(p.settings.paper ?? 'A4'), String(p.settings.way ?? 'auto'));
+      return { files: out.files, notes: [...notes, ...out.notes] };
+    }
   }
   throw new Error(`No writer for ${p.target}`);
 }

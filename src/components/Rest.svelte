@@ -12,7 +12,7 @@
 
 <div class="page">
   {#if route.kind === 'pair'}<Guide pair={route.pair!} />
-  {:else if route.tool}<ToolGuide tool={route.tool} />
+  {:else if route.tool ?? route.hub}<ToolGuide page={(route.tool ?? route.hub)!} />
   {:else if route.kind !== 'home'}
     <main>
       {#if route.kind === 'conversions'}<Conversions />

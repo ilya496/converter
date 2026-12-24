@@ -3,5 +3,10 @@
   "name": "converter",
   "compatibility_date": "2026-12-01",
   "build": { "command": "npm run build" },
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+  // The site itself is finished files. Only short links run the script in worker/.
+  "main": "worker/index.ts",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/s/*", "/api/*"] },
+  // The database of short links. Cloudflare creates it by itself.
+  "durable_objects": { "bindings": [{ "name": "LINKS", "class_name": "Links" }] },
+  "exports": { "Links": { "type": "durable-object", "storage": "sqlite" } }
 }

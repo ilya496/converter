@@ -1,11 +1,12 @@
 <script lang="ts">
   import { FORMATS } from '../lib/formats.ts';
+  import type { Hub } from '../lib/hubs.ts';
   import { pairAdvice, type Pair } from '../lib/pairs.ts';
   import { session } from '../lib/session.svelte.ts';
   import FormatTag from './FormatTag.svelte';
   import Icon from './Icon.svelte';
 
-  let { pair, dragging, choose }: { pair: Pair | null; dragging: boolean; choose: () => void } = $props();
+  let { pair, hub, dragging, choose }: { pair: Pair | null; hub: Hub | null; dragging: boolean; choose: () => void } = $props();
 
   // Pages are rendered ahead of time, so anything that depends on the visitor's device is filled in afterwards.
   let paste = $state('Ctrl+V');
@@ -25,12 +26,14 @@
   <h1 class={{ paired: !!pair }}>
     {#if dragging}Let go to add the files
     {:else if pair}Convert {from} to {to}
+    {:else if hub}{hub.heading}
     {:else}<span class="mouse">Drop files here to convert them</span><span class="touch">Choose files to convert</span>{/if}
   </h1>
   <p class="next" role="status">
     {#if session.failed}The converter could not be loaded. Check your internet connection, then add the files again.
     {:else if session.opening}Opening {session.opening} {session.opening === 1 ? 'file' : 'files'}…
     {:else if pair}<span class="mouse">Drop {from} files here.</span><span class="touch">Choose your {from} files.</span> {pairAdvice(pair.from, pair.to) ?? 'You can add many at once.'}
+    {:else if hub}{hub.lead}
     {:else}Next, you pick the new format and download the result.{/if}
   </p>
   <div class="actions">

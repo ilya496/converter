@@ -4,7 +4,7 @@
 
 <article>
   <h1>Privacy</h1>
-  <p class="lead">Your files never leave your device. This page explains that, and the few things that do involve other companies.</p>
+  <p class="lead">Your files never leave your device. This page explains that, and the few things that do involve a server or other companies.</p>
 
   <h2>Your files</h2>
   <p>Files are opened, converted and saved by your own browser. They are not sent to this site or to anyone else, so nobody here can see, store or recover them. They are gone from the page as soon as you close it. The same goes for signatures you draw and passwords you type to open a PDF.</p>
@@ -23,6 +23,11 @@
     <p>{SITE.name} does not set cookies of its own, has no accounts and does not measure what you do here.</p>
   {/if}
 
+  <h2>Short links</h2>
+  <p>The <a href="/url-shortener">link shortener</a> is the one tool that needs a server. When you shorten a link, the long address, the short name, the time and the number of times it is opened are stored at Cloudflare. Who opens it is not stored. Anyone who has the short link can see where it leads, so do not shorten links that are secret.</p>
+  <p>To stop misuse, the server counts how many links are made from one internet connection. For that it keeps a scrambled form of your IP address until the next day. It also asks Cloudflare’s name service whether the website is known for scams or viruses. It sends the name of the website, but not the rest of the link.</p>
+  <p>Links stay until you turn them off. The long address is then erased, and only the name is kept, so that nobody else can take it over. The list of your links, with the keys to turn them off, is kept in your browser. If it is gone, {#if SITE.email}write to <a href="mailto:{SITE.email}">{SITE.email}</a>{:else}write to us{/if} to have a link removed. The legal basis is our legitimate interest in providing the links you ask for and preventing misuse.</p>
+
   <h2>Delivering the website</h2>
   <p>The website is delivered by <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>. Like any web host, it receives your IP address, your browser type and the address of the page you open. It uses them to send you the page and to protect the site from attacks.</p>
 
@@ -38,9 +43,9 @@
   <p>The buttons in the Contact section open a form on <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>. What you write there is public.{#if SITE.email}{' '}If you write to {SITE.email}, your message and address are used only to answer you.{/if}</p>
 
   <h2>Your rights</h2>
-  <p>Depending on where you live, you may have the right to see, correct or delete data about you, or to complain to your data protection authority. {ANALYTICS ? 'This site only holds such data if you allowed statistics or have written to it.' : 'This site holds no such data unless you have written to it.'}</p>
+  <p>Depending on where you live, you may have the right to see, correct or delete data about you, or to complain to your data protection authority. {ANALYTICS ? 'This site only holds such data if you allowed statistics, made a short link or have written to it.' : 'This site holds no such data unless you have made a short link or written to it.'}</p>
   <p>{#if SITE.owner}This site is run by {SITE.owner}.{' '}{/if}{#if SITE.email}Questions about privacy: <a href="mailto:{SITE.email}">{SITE.email}</a>.{:else}For questions about privacy, use the Contact section below.{/if}</p>
-  <p class="muted">Last changed on 23 December 2026.</p>
+  <p class="muted">Last changed on 24 December 2026.</p>
 </article>
 
 <style>

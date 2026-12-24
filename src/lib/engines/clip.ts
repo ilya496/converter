@@ -3,7 +3,7 @@ import * as mb from 'mediabunny';
 import { FORMATS } from '../formats.ts';
 import { aborted, ConvertError, isAbort, type Ctx, type Output, type Source } from '../types.ts';
 import { shapeSound, Stretch, type Loud } from '../sound.ts';
-import { ffmpegArgs, fillIn, viaFfmpeg } from './media.ts';
+import { convertMedia, ffmpegArgs, fillIn, viaFfmpeg } from './media.ts';
 
 export interface Facts {
   duration: number;
@@ -134,6 +134,25 @@ export async function trim(src: Source, start: number, end: number, exact: boole
     ctx,
   );
   return { files: [{ name: `${src.base} (${stamp(start)}-${stamp(end)}).${target}`, blob }], notes: [] };
+}
+
+/** Takes the sound out. The picture is copied as it is wherever that is possible, which is quick and loses nothing. */
+export async function silence(src: Source, ctx: Ctx): Promise<Output & { copied: boolean }> {
+  const target = src.format, name = `${src.base} - no sound`;
+  ctx.report('Opening file');
+  const facts = await inspect(src.file);
+  if (facts && !facts.audio) throw new ConvertError('This video has no sound already.', 'There is nothing to take out, so you can use it as it is.');
+  // MPG stands for several kinds of files that cannot simply be put together again.
+  if (target !== 'mpg') try {
+    const copy = () => viaFfmpeg(src, target, {}, ctx, { before: [], length: 0, total: facts?.duration, after: ['-map', '0:v:0', '-c', 'copy', '-an', ...(['mp4', 'mov'].includes(target) ? ['-movflags', '+faststart'] : [])] });
+    const blob = cuttable(target) ? await orFfmpeg(() => run({ audio: { discard: true } }, src, target, 'Taking out the sound', ctx), copy, ctx) : await copy();
+    return { files: [{ name: `${name}.${target}`, blob }], notes: [], copied: true };
+  } catch (e) {
+    if (isAbort(e)) throw e;
+    console.warn('The picture could not be copied, so it is converted', e);
+  }
+  const out = await convertMedia({ ...src, base: name }, 'mp4', { mute: true, vquality: 'original' }, ctx);
+  return { ...out, copied: false };
 }
 
 export interface Part { start: number; end: number }

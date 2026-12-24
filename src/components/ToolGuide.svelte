@@ -1,18 +1,19 @@
 <script lang="ts">
-  /** The text under each tool. */
+  /** The text under each tool, and under the converters for whole groups of formats. */
   import { pieces } from '../lib/extra.ts';
   import { findPair, spoken } from '../lib/pairs.ts';
   import { HELP } from '../lib/toolguide.ts';
-  import { findTool, type Tool } from '../lib/tools.ts';
+  import { findHub } from '../lib/hubs.ts';
+  import { findTool } from '../lib/tools.ts';
   import AdSlot from './AdSlot.svelte';
   import FormatTag from './FormatTag.svelte';
   import ToolArt from './ToolArt.svelte';
 
-  let { tool }: { tool: Tool } = $props();
-  const help = $derived(HELP[tool.slug]);
-  const next = $derived(tool.next.map((slug) => {
-    const t = findTool(slug), p = findPair(slug);
-    return { slug, pair: p, name: t ? t.name : `${spoken(p!.from)} to ${spoken(p!.to)}`, what: t?.card ?? '', kind: t?.kind };
+  let { page }: { page: { slug: string; next: string[] } } = $props();
+  const help = $derived(HELP[page.slug]);
+  const next = $derived(page.next.map((slug) => {
+    const t = findTool(slug), p = findPair(slug), h = findHub(slug);
+    return { slug, pair: p, name: t ? t.name : h ? h.name : `${spoken(p!.from)} to ${spoken(p!.to)}`, what: t?.card ?? '', kind: t?.kind };
   }));
 </script>
 
@@ -25,7 +26,7 @@
   </div>
   <div>
     <h2>Good to know</h2>
-    <ul class="dots">{#each help.facts as f (f)}<li>{f}</li>{/each}</ul>
+    <ul class="dots">{#each help.facts as f (f)}<li>{@render rich(f)}</li>{/each}</ul>
   </div>
 </section>
 

@@ -34,6 +34,7 @@ export default defineConfig({
   // These find their own workers or .wasm files relative to themselves, which pre-bundling breaks.
   optimizeDeps: { exclude: ['@ffmpeg/ffmpeg', '@jsquash/avif', '@jsquash/webp'] },
   build: { target: 'es2022', chunkSizeWarningLimit: 4000, modulePreload: { polyfill: false } },
-  server: { headers: ISOLATION },
+  // Short links need the server part: run `npx wrangler dev` next to `npm run dev`.
+  server: { headers: ISOLATION, proxy: { '/api/': 'http://localhost:8787', '/s/': 'http://localhost:8787' } },
   preview: { headers: headers(adsLive, ANALYTICS !== '') },
 });

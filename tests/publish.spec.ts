@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { serve } from '../scripts/serve.mjs';
 import { EXTRA, pieces } from '../src/lib/extra.ts';
+import { HUBS } from '../src/lib/hubs.ts';
+import { HELP } from '../src/lib/toolguide.ts';
 import { TOOLS } from '../src/lib/tools.ts';
 import { allPairs } from '../src/lib/pairs.ts';
 import { add, fixture, pick } from './helpers.ts';
@@ -25,7 +27,7 @@ test.describe('search engines', () => {
   test('every page in the sitemap describes itself, once', async () => {
     expect(await (await get('/robots.txt')).text()).toContain(`Sitemap: ${SITE}/sitemap.xml`);
     const urls = one(await (await get('/sitemap.xml')).text(), /<loc>(.*?)<\/loc>/g);
-    expect(urls).toHaveLength(allPairs().length + TOOLS.length + 3);
+    expect(urls).toHaveLength(allPairs().length + TOOLS.length + HUBS.length + 3);
     const titles = new Set(), descriptions = new Set();
     for (const url of urls) {
       const res = await get(url.replace(SITE, ''));
@@ -56,6 +58,13 @@ test.describe('search engines', () => {
     }
   });
 
+  test('links in the help of tools and group converters lead somewhere', async () => {
+    expect(Object.keys(HELP).sort()).toEqual([...TOOLS, ...HUBS].map((x) => x.slug).sort());
+    for (const [slug, help] of Object.entries(HELP))
+      for (const text of [...help.steps, ...help.facts, ...help.problems.map((p) => p[1])])
+        for (const p of pieces(text)) if (p.href) expect((await get(p.href)).status, `${slug}: ${p.href}`).toBe(200);
+  });
+
   test('following links from the home page reaches everything, without redirects', async () => {
     const seen = new Set(['/']);
     for (const path of seen) {
@@ -64,7 +73,7 @@ test.describe('search engines', () => {
       if (!res.headers.get('content-type')!.startsWith('text/html')) continue;
       for (const href of one(await res.text(), /(?:href|src)="(\/[^"#]*)[^"]*"/g)) seen.add(href);
     }
-    for (const p of allPairs()) expect(seen, p.slug).toContain(`/${p.slug}`);
+    for (const p of [...allPairs(), ...TOOLS, ...HUBS]) expect(seen, p.slug).toContain(`/${p.slug}`);
   });
 
   test('wrong addresses are reported as missing, and old ones lead to the new ones', async ({ page, browserName }) => {

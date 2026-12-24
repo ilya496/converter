@@ -17,8 +17,8 @@ async function shot(width, height, html, transparent = false) {
   return png;
 }
 
-// Phones cut icons into circles and rounded squares, so the drawing keeps its distance from the edges.
-const framed = (n) => shot(n, n, `<div style="height:100vh;padding:21%;background:#edf0ee">${icon}</div>`);
+// Phones cut icons into circles and rounded squares, so the yellow reaches the edges and the letter keeps its distance.
+const framed = (n) => shot(n, n, `<div style="height:100vh;padding:11%;background:#ffd21f">${icon}</div>`);
 writeFileSync('public/apple-touch-icon.png', await framed(180));
 for (const n of [192, 512]) writeFileSync(`public/icon-${n}.png`, await framed(n));
 
@@ -42,7 +42,7 @@ writeFileSync('public/favicon.ico', Buffer.concat([head, ...small.map(([, png]) 
 const tag = (name, color) => `<span style="padding:12px 26px 10px 18px;background:${color};color:#fff;font-size:34px;font-weight:750;font-stretch:118%;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)">${name}</span>`;
 writeFileSync('public/og.png', await shot(1200, 630, `
   <div style="height:630px;padding:64px 72px;background:#ffd21f;color:#17201d;display:flex;flex-direction:column;justify-content:space-between">
-    <div style="display:flex;align-items:center;gap:18px;font-size:40px;font-weight:780;font-stretch:116%"><div style="width:60px;padding:6px;height:60px;background:#17201d;border-radius:8px">${icon}</div>${SITE.name}</div>
+    <div style="display:flex;align-items:center;gap:18px;font-size:40px;font-weight:780;font-stretch:116%"><div style="width:64px;height:64px;padding:7px;background:#17201d;border-radius:14px">${icon}</div>${SITE.name}</div>
     <div style="font-size:98px;line-height:1.02;font-weight:780;font-stretch:112%;letter-spacing:-0.025em">Convert files.<br>Nothing is uploaded.</div>
     <div style="display:flex;gap:16px">${[['HEIC', '#0d766a'], ['MP4', '#6b3fc6'], ['MP3', '#b8400c'], ['PDF', '#1f5dc0'], ['XLSX', '#3b741c']].map(([n, c]) => tag(n, c)).join('')}<span style="align-self:center;font-size:32px;font-weight:600">+ ${Object.keys(FORMATS).length - 5} more</span></div>
   </div>`));

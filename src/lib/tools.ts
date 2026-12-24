@@ -4,6 +4,8 @@
  */
 import type { Kind } from './formats.ts';
 
+export const GROUPS = ['PDF', 'Pictures', 'Video and sound', 'Links'] as const;
+
 export interface Tool {
   slug: string;
   name: string;
@@ -14,8 +16,8 @@ export interface Tool {
   /** One line for the card on the home page. */
   card: string;
   kind: Kind;
-  group: 'PDF' | 'Pictures' | 'Video and sound';
-  /** Formats it opens. */
+  group: (typeof GROUPS)[number];
+  /** Formats it opens. None for a tool that does not work on files. */
   opens: string[];
   /** Takes several files at once. */
   many: boolean;
@@ -57,6 +59,18 @@ export const TOOLS: Tool[] = [
     lead: 'Draw your signature, put it where it belongs, and save. Nobody else sees the document.', card: 'Draw or type a signature, add text and dates',
     kind: 'document', group: 'PDF', opens: ['pdf'], many: false, accept: PDF, button: 'Choose a PDF',
     next: ['merge-pdf', 'compress-pdf', 'split-pdf'],
+  },
+  {
+    slug: 'rotate-pdf', name: 'Rotate PDF', title: 'Rotate PDF pages and save them: free, no upload', heading: 'Rotate PDF pages',
+    lead: 'Click a page to turn it, or turn them all at once. Then save the PDF the right way up.', card: 'Turn one page or all of them, for good',
+    kind: 'document', group: 'PDF', opens: ['pdf'], many: false, accept: PDF, button: 'Choose a PDF',
+    next: ['delete-pdf-pages', 'merge-pdf', 'compress-pdf'],
+  },
+  {
+    slug: 'delete-pdf-pages', name: 'Delete PDF pages', title: 'Delete pages from a PDF: free, no upload', heading: 'Delete pages from a PDF',
+    lead: 'Click the pages you do not need, and save the rest as a new PDF.', card: 'Click the pages to remove, keep the rest',
+    kind: 'document', group: 'PDF', opens: ['pdf'], many: false, accept: PDF, button: 'Choose a PDF',
+    next: ['rotate-pdf', 'split-pdf', 'compress-pdf'],
   },
   {
     slug: 'image-to-text', name: 'Image to text', title: 'Image to text (OCR) for scans and photos: no upload', heading: 'Get text from a picture or scan',
@@ -101,10 +115,22 @@ export const TOOLS: Tool[] = [
     next: ['compress-video', 'mp4-to-gif', 'mp4-to-mp3'],
   },
   {
+    slug: 'mute-video', name: 'Mute video', title: 'Remove audio from video: no upload, no watermark', heading: 'Remove the sound from a video',
+    lead: 'Drop a video, and save it without sound. The picture stays exactly as it was.', card: 'Take the sound out, keep the picture',
+    kind: 'video', group: 'Video and sound', opens: VIDEOS, many: false, accept: VIDEO, button: 'Choose a video',
+    next: ['trim-video', 'compress-video', 'mp4-to-gif'],
+  },
+  {
     slug: 'trim-audio', name: 'Trim audio', title: 'Trim audio and MP3 files: no upload', heading: 'Trim an audio file',
     lead: 'See the sound, pull the handles to the part you want, and save it.', card: 'Cut songs, voice memos and ringtones',
     kind: 'audio', group: 'Video and sound', opens: SOUNDS, many: false, accept: SOUND, button: 'Choose an audio file',
     next: ['m4a-to-mp3', 'mp3-to-wav', 'wav-to-mp3'],
+  },
+  {
+    slug: 'url-shortener', name: 'URL shortener', title: 'URL shortener: free short links with your own names', heading: 'Shorten a link',
+    lead: 'Paste a long link and get a short one, with a QR code. You can pick its name.', card: 'Short links with names and QR codes',
+    kind: 'data', group: 'Links', opens: [], many: false, accept: '', button: 'Shorten',
+    next: ['compress-image', 'merge-pdf', 'image-converter'],
   },
 ];
 
@@ -115,6 +141,7 @@ const WORDS: Record<string, string> = {
   'merge-pdf': 'combine join pdf together', 'split-pdf': 'pdf pages extract delete remove rotate turn reorder organize cut separate', 'compress-pdf': 'pdf shrink reduce smaller size',
   'sign-pdf': 'pdf signature esign fill date', 'image-to-text': 'ocr scan read recognize photo picture pdf searchable', 'compress-image': 'photo picture jpg jpeg png webp heic shrink reduce smaller size kb',
   'crop-image': 'photo picture jpg jpeg png cut trim rotate turn straighten flip mirror circle round square', 'resize-image': 'photo picture jpg jpeg png scale pixels dimensions instagram passport', 'remove-background': 'photo picture bg cutout cut out transparent png eraser', 'compress-video': 'mp4 mov shrink reduce smaller size discord whatsapp email mb',
+  'rotate-pdf': 'pdf turn sideways upside down orientation landscape', 'delete-pdf-pages': 'pdf remove page extract', 'mute-video': 'mp4 mov remove audio sound silent without strip', 'url-shortener': 'link short tiny qr code custom',
   'trim-video': 'mp4 mov cut clip shorten cutter', 'trim-audio': 'mp3 wav m4a song music sound cut cutter ringtone shorten',
 };
 export function searchTools(query: string): Tool[] {

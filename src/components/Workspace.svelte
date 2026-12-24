@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { groupOf, targetsFor } from '../lib/formats.ts';
+  import { untrack } from 'svelte';
+  import { groupOf, TARGETS, targetsFor } from '../lib/formats.ts';
   import { route } from '../lib/route.svelte.ts';
   import { store } from '../lib/store.svelte.ts';
   import GroupCard from './GroupCard.svelte';
@@ -10,6 +11,9 @@
   $effect(() => {
     const p = route.pair;
     if (p && targetsFor(p.from).includes(p.to)) store.targets[groupOf(p.from)] = p.to;
+    // On a page such as "MP3 converter", everything that can become an MP3 does.
+    const to = route.hub?.to;
+    if (to) untrack(() => { for (const g of store.groups) if (TARGETS[g.key].includes(to)) store.targets[g.key] = to; });
   });
 </script>
 

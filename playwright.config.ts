@@ -6,6 +6,8 @@ const firefox = process.env.BROWSER === 'firefox';
  * Firefox tests it on a host that does not, because Playwright's Firefox cannot open pages with those headers.
  */
 const PORT = firefox ? 4178 : 4179;
+/** The link shortener with its server part. */
+process.env.LINKS_PORT ??= firefox ? '4186' : '4187';
 
 export default defineConfig({
   globalSetup: './tests/setup.ts',
@@ -32,8 +34,14 @@ export default defineConfig({
         }
       : { name: 'chromium', use: { browserName: 'chromium' } },
   ],
-  webServer: {
-    command: `node scripts/serve.mjs dist --port ${PORT}${firefox ? ' --plain' : ''}`,
-    url: `http://localhost:${PORT}`, reuseExistingServer: true, gracefulShutdown: { signal: 'SIGTERM', timeout: 1000 },
-  },
+  webServer: [
+    {
+      command: `node scripts/serve.mjs dist --port ${PORT}${firefox ? ' --plain' : ''}`,
+      url: `http://localhost:${PORT}`, reuseExistingServer: true, gracefulShutdown: { signal: 'SIGTERM', timeout: 1000 },
+    },
+    {
+      command: `node tests/links-server.mjs ${process.env.LINKS_PORT}`,
+      url: `http://localhost:${process.env.LINKS_PORT}/robots.txt`, gracefulShutdown: { signal: 'SIGTERM', timeout: 3000 },
+    },
+  ],
 });

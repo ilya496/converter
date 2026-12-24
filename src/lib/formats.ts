@@ -79,7 +79,7 @@ export const TARGETS: Record<GroupKey, string[]> = {
   audio: ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'opus'],
   pdf: ['jpg', 'png', 'docx', 'txt', 'md', 'html'],
   document: ['pdf', 'docx', 'html', 'md', 'txt', 'epub'],
-  data: ['xlsx', 'csv', 'json', 'xml', 'yaml', 'tsv', 'toml'],
+  data: ['xlsx', 'csv', 'json', 'pdf', 'xml', 'yaml', 'tsv', 'toml'],
 };
 
 export const GROUP_NOUN: Record<GroupKey, [one: string, many: string]> = {

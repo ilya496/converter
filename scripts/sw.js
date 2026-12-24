@@ -54,7 +54,8 @@ async function page(req) {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // Short links are answered by the server, and must never come from a stored copy.
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/s/')) return;
   if (e.request.mode === 'navigate') e.respondWith(page(e.request));
   else if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/pdfjs-') || url.pathname.startsWith('/ocr-') || url.pathname === '/icon.svg') e.respondWith(stored(e.request));
 });

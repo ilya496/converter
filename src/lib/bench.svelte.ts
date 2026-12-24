@@ -19,6 +19,9 @@ const VIEWS: Record<string, () => Promise<{ default: Component<ToolProps> }>> = 
   'compress-video': () => import('../tools/CompressVideo.svelte'),
   'trim-video': () => import('../tools/Trim.svelte'),
   'trim-audio': () => import('../tools/Trim.svelte'),
+  'rotate-pdf': () => import('../tools/Pages.svelte'),
+  'delete-pdf-pages': () => import('../tools/Pages.svelte'),
+  'mute-video': () => import('../tools/Mute.svelte'),
 };
 
 let nextId = 1;

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { allPairs } from '../src/lib/pairs.ts';
 import { SITE } from '../src/lib/site.ts';
+import { HUBS } from '../src/lib/hubs.ts';
 import { TOOLS } from '../src/lib/tools.ts';
 import { add, convertAndSave, fixture, OUT, pick } from './helpers.ts';
 
@@ -69,7 +70,7 @@ test('the site font is used, and the large font files only when a name needs the
     return [...document.fonts].filter((f) => f.status === 'loaded' && !f.family.includes('Fallback')).map((f) => f.family.replace(/["']/g, '')).sort();
   });
   await expect.poll(loaded).toEqual(['Archivo UI']);
-  for (const { slug } of TOOLS) {
+  for (const { slug } of [...TOOLS, ...HUBS]) {
     await page.goto(`/${slug}`);
     expect([slug, ...(await loaded())]).toEqual([slug, 'Archivo UI']);
   }
@@ -96,7 +97,7 @@ test('converting sends nothing anywhere', async ({ page }) => {
 
 test('every page is finished HTML with its own title', async ({ request }) => {
   const titles = new Set<string>();
-  const slugs = ['', 'conversions', 'privacy', ...allPairs().map((p) => p.slug)];
+  const slugs = ['', 'conversions', 'privacy', ...[...allPairs(), ...TOOLS, ...HUBS].map((p) => p.slug)];
   for (const slug of slugs) {
     const html = await (await request.get(`/${slug}`)).text();
     expect(html, slug).toMatch(/<h1[^>]*>/);
@@ -207,4 +208,26 @@ test('camera and place details do not end up in the converted picture', async ({
   await page.goto('/');
   await add(page, photo);
   for (const target of ['jpg', 'png', 'webp', 'pdf']) expect(readFileSync(await convertAndSave(page, target, 'no-exif')).includes('SecretCamera'), target).toBe(false);
+});
+
+test.describe('Converters for a whole group', () => {
+  test('the format is picked already, for every kind of file', async ({ page }) => {
+    await page.goto('/mp3-converter');
+    await expect(page.getByRole('heading', { name: 'Convert to MP3', level: 1 })).toBeVisible();
+    await add(page, 'clip.mov', 'tone.wav');
+    await expect(page.locator('[name=to-video][value=mp3]')).toBeChecked();
+    await expect(page.locator('[name=to-audio][value=mp3]')).toBeChecked();
+    await page.goto('/pdf-converter');
+    await add(page, 'photo.jpg', 'word.docx', 'table.csv');
+    for (const g of ['image', 'document', 'data']) await expect(page.locator(`[name=to-${g}][value=pdf]`)).toBeChecked();
+  });
+
+  test('a JFIF picture becomes a JPG', async ({ page }) => {
+    await page.goto('/jfif-to-jpg');
+    await page.getByTestId('file-input').setInputFiles({ name: 'from the web.jfif', mimeType: 'image/jpeg', buffer: readFileSync(fixture('photo.jpg')) });
+    await expect(page.locator('[name=to-image][value=jpg]')).toBeChecked();
+    await page.getByTestId('convert-image').click();
+    const [d] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-image').click()]);
+    expect(d.suggestedFilename()).toBe('from the web.jpg');
+  });
 });

@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Merge and split: the same board with pages, looked at in different ways. */
+  /** Merge, split, rotate and delete: the same board with pages, looked at in different ways. */
   import { flip } from 'svelte/animate';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
   import type { PDFDocumentProxy } from 'pdfjs-dist';
@@ -21,6 +21,9 @@
   let { tool, pieces }: ToolProps = $props();
   // svelte-ignore state_referenced_locally
   const merging = tool.slug === 'merge-pdf';
+  /** On this page a click turns a page instead of showing it large. */
+  // svelte-ignore state_referenced_locally
+  const turning = tool.slug === 'rotate-pdf';
 
   interface Doc { piece: Piece; status: 'opening' | 'locked' | 'broken' | 'ready'; wrong?: boolean; reason?: string; file?: Blob; password?: string; pdf?: PDFDocumentProxy }
   /** Index -1 is an empty page. */
@@ -28,7 +31,7 @@
 
   const docs = new SvelteMap<number, Doc>();
   let leaves = $state.raw<Leaf[]>([]);
-  let mode = $state<'files' | 'arrange' | 'pick' | 'cut'>(merging ? 'files' : 'pick');
+  let mode = $state<'files' | 'arrange' | 'pick' | 'cut'>(merging ? 'files' : turning ? 'arrange' : 'pick');
   const picked = new SvelteSet<string>();
   /** The page after each cut. */
   const cuts = new SvelteSet<string>();
@@ -38,7 +41,8 @@
   /** The page that is shown large. */
   let large = $state<number | null>(null);
   /** Picked pages are the ones that stay, or the ones that go. */
-  let wish = $state<'keep' | 'drop'>('keep');
+  // svelte-ignore state_referenced_locally
+  let wish = $state<'keep' | 'drop'>(tool.slug === 'delete-pdf-pages' ? 'drop' : 'keep');
   let numbers = $state(false);
   /** Chapters from the bookmarks of the PDF: the page each one starts on, and its name. */
   let heads = $state.raw(new Map<string, string>());
@@ -112,6 +116,7 @@
     change(list);
   }
   const turn = (l: Leaf) => change(leaves.map((x) => (x === l ? { ...x, turn: (x.turn + 90) % 360 } : x)));
+  const turnAll = (by: number) => change(leaves.map((l) => ({ ...l, turn: (l.turn + by + 360) % 360 })));
   const drop = (l: Leaf) => change(leaves.filter((x) => x !== l));
   const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
   const byName = () => change([...files].sort((a, b) => collator.compare(a.doc.piece.file.name, b.doc.piece.file.name)).flatMap((f) => f.pages));
@@ -177,7 +182,7 @@
     const outputs =
       mode === 'cut' ? parts.map(([a, b], i) => ({ name: named ? `${pad(i + 1)} ${heads.get(leaves[a].key) ?? base}`.slice(0, 120) : `${base} - part ${pad(i + 1)}`, numbers, pages: leaves.slice(a, b + 1).map(ref) }))
       : mode === 'pick' ? [{ name: `${base} - ${range.length > 40 ? 'selected pages' : `page${staying.length > 1 ? 's' : ''} ${range}`}`, numbers, pages: kept.map(ref) }]
-      : [{ name: merging && files.length > 1 ? `${base} and ${files.length - 1} more` : `${base} - new`, numbers, marks, pages: leaves.map(ref) }];
+      : [{ name: merging && files.length > 1 ? `${base} and ${files.length - 1} more` : `${base} - ${turning ? 'turned' : 'new'}`, numbers, marks, pages: leaves.map(ref) }];
     try {
       const out = await inWorker(
         { op: 'assemble', files: used.map((id) => ({ file: docs.get(id)!.file!, password: docs.get(id)!.password })), outputs },
@@ -192,12 +197,14 @@
       stage = '';
     }
   }
+  /** Something is different from the file that was opened. */
+  const turned = $derived(leaves.some((l) => l.turn) || undo.length > 0);
   const label = $derived(
     mode === 'pick' ? (!chosen.length ? `Pick pages to ${wish === 'keep' ? 'save' : 'remove'}` : wish === 'keep' ? `Save ${plural(chosen.length, ['page', 'pages'])}` : staying.length ? `Save without ${plural(chosen.length, ['page', 'pages'])}` : 'Nothing would be left')
     : mode === 'cut' ? (parts.length > 1 ? `Save ${parts.length} PDFs` : 'Click between pages to cut')
-    : merging ? 'Save one PDF' : 'Save PDF',
+    : merging ? 'Save one PDF' : turning && !turned ? 'Click the pages to turn' : 'Save PDF',
   );
-  const ready = $derived(leaves.length > 0 && !troubled.some((d) => d.status === 'opening') && (mode === 'pick' ? chosen.length > 0 && staying.length > 0 : mode === 'cut' ? parts.length > 1 : true));
+  const ready = $derived(leaves.length > 0 && !troubled.some((d) => d.status === 'opening') && (mode === 'pick' ? chosen.length > 0 && staying.length > 0 : mode === 'cut' ? parts.length > 1 : !turning || turned));
   const modes = merging ? ([['files', 'Files'], ['arrange', 'Every page']] as const) : ([['pick', 'Pick pages'], ['cut', 'Cut apart'], ['arrange', 'Arrange']] as const);
 </script>
 
@@ -242,7 +249,8 @@
           <div class="quick">
             {#if mode === 'files' && files.length > 1}<button onclick={byName}>Sort by name</button>{/if}
             {#if mode === 'arrange'}
-              <button onclick={() => change(leaves.map((l) => ({ ...l, turn: (l.turn + 90) % 360 })))}>Turn all</button>
+              {#if turning}<button onclick={() => turnAll(-90)}><Icon name="turnback" size={18} />Turn all left</button><button onclick={() => turnAll(90)}><Icon name="turn" size={18} />Turn all right</button>
+              {:else}<button onclick={() => turnAll(90)}>Turn all</button>{/if}
               <button onclick={() => change([...leaves].reverse())}>Reverse</button>
               <button onclick={() => addBlank(leaves.length - 1)}>Add empty page</button>
             {/if}
@@ -271,7 +279,7 @@
           {#each leaves as l, i (l.key)}
             <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
             <li class={['page', 'grab', { away: dragged === i }]} data-sort={i} tabindex="0" animate:flip={{ duration: 180 }} aria-label="Page {i + 1}. Arrow keys move it.">
-              <button class="see" onclick={() => (large = i)} tabindex="-1" aria-label="Show page {i + 1} large" data-drag>{@render sheet(l, 140)}</button>
+              <button class={['see', { turning }]} onclick={() => (turning ? turn(l) : (large = i))} tabindex="-1" aria-label={turning ? `Turn page ${i + 1} to the right` : `Show page ${i + 1} large`} data-drag>{@render sheet(l, 140)}</button>
               <span class="num small">{i + 1}</span>
               <button class="tool turn" onclick={() => turn(l)} aria-label="Turn page {i + 1}"><Icon name="turn" size={18} /></button>
               <button class="tool x" onclick={() => drop(l)} disabled={leaves.length === 1} aria-label="Remove page {i + 1}"><Icon name="close" size={18} /></button>
@@ -305,7 +313,7 @@
         </ul>
       {/if}
       <p class="hint">
-        {#if mode === 'files' || mode === 'arrange'}<span class="mouse">Drag to change the order.</span><span class="touch">Hold and drag to change the order.</span>{mode === 'arrange' ? ' Click a page to see it large.' : ''}
+        {#if mode === 'files' || mode === 'arrange'}<span class="mouse">Drag to change the order.</span><span class="touch">Hold and drag to change the order.</span>{mode === 'arrange' ? (turning ? ' Click a page to turn it.' : ' Click a page to see it large.') : ''}
         {:else if mode === 'pick'}Click pages to pick them.<span class="mouse">{' '}Hold Shift to pick a whole range.</span>
         {:else}Click between two pages to cut there. Click again to join them.{/if}
       </p>
@@ -339,6 +347,7 @@
   .wish button:first-child { border-radius: var(--r) 0 0 var(--r); } .wish button:last-child { border-left: 0; border-radius: 0 var(--r) var(--r) 0; }
   .wish .on { background: color-mix(in srgb, var(--hue) 18%, var(--card)); box-shadow: inset 0 0 0 1.5px var(--hue); }
   .see { padding: 0; border: 0; background: none; cursor: inherit; }
+  .see.turning { cursor: pointer; }
   .empty { display: grid; place-items: center; width: 6.2rem; height: 8.75rem; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.14); color: #7d8a84; font-style: normal; font-size: 0.85rem; }
   .hint, .small { color: var(--muted); font-size: 0.9rem; }
 

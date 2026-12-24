@@ -37,7 +37,7 @@ function headTags(slug: string, kind: string, title: string, description: string
     const url = `${SITE.url}/${slug}`;
     tags.push(`<link rel="canonical" href="${url}" />`, meta('og:url', url), meta('og:image', `${SITE.url}/og.png`), meta('og:image:width', '1200'), meta('og:image:height', '630'), meta('twitter:card', 'summary_large_image'));
     const app = {
-      '@type': 'WebApplication', name: kind === 'pair' || kind === 'tool' ? title.split(':')[0] : SITE.name, url, description,
+      '@type': 'WebApplication', name: kind === 'pair' || kind === 'tool' || kind === 'hub' ? title.split(':')[0] : SITE.name, url, description,
       applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
       isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     };
@@ -48,6 +48,7 @@ function headTags(slug: string, kind: string, title: string, description: string
     const graph =
       kind === 'home' ? [{ '@type': 'WebSite', name: SITE.name, url }, app]
       : kind === 'pair' ? [app, crumbs([['All conversions', 'conversions'], [title.split(' converter')[0], slug]])]
+      : kind === 'hub' ? [app, crumbs([['All conversions', 'conversions'], [title.split(':')[0], slug]])]
       : kind === 'tool' ? [app, crumbs([['Tools', '#tools'], [title.split(':')[0], slug]])]
       : [];
     if (graph.length) tags.push(`<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`);
@@ -106,7 +107,7 @@ export function pages(): Plugin {
 
       const forever = '  Cache-Control: public, max-age=31536000, immutable';
       writeFileSync(`${dist}/_headers`, `/*\n${Object.entries(headers(adsLive, ANALYTICS !== '')).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n\n/assets/*\n${forever}\n\n/pdfjs-*\n${forever}\n\n/ocr-*\n${forever}\n`);
-      writeFileSync(`${dist}/robots.txt`, `User-agent: *\nAllow: /\n${SITE.url ? `\nSitemap: ${SITE.url}/sitemap.xml\n` : ''}`);
+      writeFileSync(`${dist}/robots.txt`, `User-agent: *\nAllow: /\n\n# Short links lead to other people's websites, which should not show up as part of this one.\nUser-agent: Googlebot\nUser-agent: Bingbot\nDisallow: /s/\n${SITE.url ? `\nSitemap: ${SITE.url}/sitemap.xml\n` : ''}`);
       if (SITE.url)
         writeFileSync(`${dist}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${slugs.map((s) => `<url><loc>${SITE.url}/${s}</loc></url>`).join('\n')}\n</urlset>\n`);
       // Tells advertisers that Google may sell this site's ads.

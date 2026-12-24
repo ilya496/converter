@@ -65,6 +65,8 @@ export function settingsFor(group: GroupKey, target: string, count: number): Set
     return [{ id: 'bitrate', label: 'Quality', type: 'select', default: '192', options: [['96', 'Small (96 kbps)'], ['128', 'Normal (128 kbps)'], ['192', 'High (192 kbps)'], ['320', 'Highest (320 kbps)']] }];
 
   if (group === 'document' && target === 'pdf') return [paper()];
+  if (group === 'data' && target === 'pdf')
+    return [paper(), { id: 'way', label: 'Direction', type: 'select', default: 'auto', options: [['auto', 'Whatever fits'], ['portrait', 'Upright'], ['landscape', 'Sideways']] }];
 
   if (target === 'csv')
     return [

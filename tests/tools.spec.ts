@@ -88,6 +88,34 @@ test.describe('PDF pages', () => {
     expect(size(out)).toBeLessThan(size(fixture('pages.pdf')));
   });
 
+  test('pages are turned for good', async ({ page }) => {
+    await open(page, 'rotate-pdf', 'pages.pdf');
+    await expect(page.getByTestId('save')).toBeDisabled();
+    await page.getByRole('button', { name: 'Turn page 2 to the right' }).click();
+    await page.getByRole('button', { name: 'Turn page 4 to the right' }).click();
+    await page.getByRole('button', { name: 'Turn all left' }).click();
+    await page.getByRole('button', { name: 'Turn page 1 to the right' }).click();
+    const [d] = await Promise.all([page.waitForEvent('download'), page.getByTestId('save').click()]);
+    expect(d.suggestedFilename()).toBe('pages - turned.pdf');
+    const out = join(OUT, 't-turned.pdf');
+    await d.saveAs(out);
+    run('qpdf', '--check', out);
+    expect(order(out)).toBe('one two three four five six');
+    // Page four was turned by a quarter in the original.
+    const turns = [...run('pdfinfo', '-f', '1', '-l', '6', out).matchAll(/rot: +(\d+)/g)].map((m) => Number(m[1]));
+    expect(turns).toEqual([0, 0, 270, 90, 270, 270]);
+  });
+
+  test('pages are deleted, and the others stay', async ({ page }) => {
+    await open(page, 'delete-pdf-pages', 'pages.pdf');
+    await expect(page.getByTestId('save')).toBeDisabled();
+    await page.getByRole('button', { name: 'Page 2', exact: true }).click();
+    await page.getByRole('button', { name: 'Page 5', exact: true }).click();
+    const out = await keep(page, 'deleted');
+    run('qpdf', '--check', out);
+    expect(order(out)).toBe('one three four six');
+  });
+
   test('a PDF is cut into parts', async ({ page }) => {
     await open(page, 'split-pdf', 'pages.pdf');
     await option(page, 'Cut apart');
@@ -554,6 +582,25 @@ test.describe('Video and sound', () => {
     // Copied, not made again: the bitrate stays the same.
     expect(size(fast) / length(fast) / (size(fixture('moving.mp4')) / 8)).toBeGreaterThan(0.75);
     expect(probe(fast).streams.map((s) => s.codec_name)).toEqual(['h264', 'aac']);
+  });
+
+  for (const name of ['mp4', 'mov', 'webm', 'mkv', 'avi', 'wmv', 'flv', '3gp', 'mpg']) test(`the sound of ${name} files is taken out, and the picture stays`, async ({ page }) => {
+    const source = fixture(`clip.${name}`);
+    await open(page, 'mute-video', source);
+    const out = await keep(page, `muted-${name}`);
+    expect(probe(out).streams.map((s) => s.codec_type)).toEqual(['video']);
+    expect(Math.abs(length(out) - length(source))).toBeLessThan(0.3);
+    decodes(out);
+    expect(out.endsWith(name === 'mpg' ? '.mp4' : `.${name}`)).toBe(true);
+    if (name === 'mpg') return;
+    // Every picture is the same as before, down to the last bit.
+    const frames = (path: string) => run('ffmpeg', '-v', 'error', '-i', path, '-map', '0:v:0', '-fps_mode', 'passthrough', '-f', 'framemd5', '-').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split(',').at(-1)!.trim());
+    expect(frames(out)).toEqual(frames(source));
+  });
+
+  test('a video without sound says so', async ({ page }) => {
+    await open(page, 'mute-video', 'silent.mp4');
+    await expect(page.getByText('This video has no sound already.')).toBeVisible();
   });
 
   test('a video filmed upright stays upright', async ({ page }) => {

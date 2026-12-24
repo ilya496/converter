@@ -1,5 +1,6 @@
 import type { Content, ContentText, TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { Block, Run } from '../doc/blocks.ts';
+import type { Table } from './data.ts';
 import type { WorkerResult } from './shared.ts';
 
 // pdfmake's bundle expects a window; in a worker the global scope does the same job.
@@ -17,9 +18,15 @@ const SIZES = [22, 17, 14, 12, 11, 11];
 /** The built-in font has Latin, Greek and Cyrillic letters. */
 const UNSUPPORTED = /[^\u0000-\u052f\u1e00-\u20bf\u2100-\u214f\u2190-\u2193\u2200-\u22ff\u25ca\ufb00-\ufb04\ufeff\u2022]/u;
 
-export async function writePdf(blocks: Block[], title: string, paper: string): Promise<WorkerResult> {
+async function maker() {
   const [{ default: pdfMake }, { default: vfs }] = await Promise.all([import('pdfmake/build/pdfmake.min.js'), import('pdfmake/build/vfs_fonts.js')]);
   pdfMake.addVirtualFileSystem(vfs);
+  return pdfMake;
+}
+const missingLetters = (all: string) => (UNSUPPORTED.test(all) ? ['Some characters, such as emoji or Asian scripts, are missing from the PDF font and may show as boxes'] : []);
+
+export async function writePdf(blocks: Block[], title: string, paper: string): Promise<WorkerResult> {
+  const pdfMake = await maker();
   const pageWidth = (paper === 'LETTER' ? 612 : 595) - 112;
 
   const content: Content[] = blocks.map((b): Content => {
@@ -71,6 +78,86 @@ export async function writePdf(blocks: Block[], title: string, paper: string): P
   };
   const blob: Blob = await pdfMake.createPdf(def).getBlob();
   const all = blocks.map((b) => ('runs' in b ? b.runs.map((r) => r.text).join('') : b.type === 'code' ? b.text : b.type === 'table' ? b.rows.flat().flatMap((c) => c.runs.map((r) => r.text)).join('') : '')).join('');
-  const notes = UNSUPPORTED.test(all) ? ['Some characters, such as emoji or Asian scripts, are missing from the PDF font and may show as boxes'] : [];
-  return { files: [{ blob }], notes };
+  return { files: [{ blob }], notes: missingLetters(all) };
+}
+
+const PAGES = { A4: [595, 842], LETTER: [612, 792] };
+const EDGE = 36;
+/** Space beside the text of a cell. */
+const PAD = 4;
+
+/**
+ * Tables on pages. The text gets smaller until the columns fit side by side, and the page turns sideways if that helps.
+ * Tables that are still too wide continue on further pages, with their first column repeated.
+ */
+export async function writeTables(tables: Table[], title: string, paper: string, way: string): Promise<WorkerResult> {
+  const pdfMake = await maker();
+  const [short, long] = PAGES[paper === 'LETTER' ? 'LETTER' : 'A4'];
+  const notes: string[] = [];
+  let letters = '';
+
+  const content: Content[] = [];
+  const show = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v));
+  const sheets = tables.map(({ name, rows }) => {
+    const count = Math.max(1, ...rows.map((r) => r.length));
+    // Empty columns and rows at the end only make the table wider and longer.
+    const used = Array.from({ length: count }, (_, x) => x).filter((x) => rows.some((r) => show(r[x]) !== ''));
+    const kept = rows.filter((r) => r.some((v) => show(v) !== ''));
+    const cells = kept.map((r) => used.map((x) => show(r[x])));
+    // Letters are about half as wide as they are tall. A few very long texts wrap instead of stretching their column.
+    const wide = used.map((_, x) => {
+      const lengths = cells.map((r) => Math.max(...r[x].split('\n').map((l) => l.length))).sort((a, b) => a - b);
+      return Math.max(3, Math.min(48, Math.max(cells[0]?.[x].length ?? 0, lengths[Math.floor(lengths.length * 0.98)] ?? 0) + 0.5));
+    });
+    const right = used.map((x) => kept.length > 1 && kept.slice(1).every((r) => show(r[x]) === '' || typeof r[x] === 'number'));
+    return { name, cells, wide, right };
+  }).filter((t) => t.cells.length);
+
+  const needs = (wide: number[], size: number) => wide.reduce((n, w) => n + w * size * 0.54 + PAD * 2, 0);
+  // All sheets share one direction, because readers expect a document to stay the way it is.
+  const sideways = way === 'landscape' || (way !== 'portrait' && sheets.some((t) => needs(t.wide, 9) > short - EDGE * 2));
+  const room = (sideways ? long : short) - EDGE * 2;
+
+  sheets.forEach((t, i) => {
+    const size = [10, 9, 8, 7, 6.5].find((n) => needs(t.wide, n) <= room) ?? 6.5;
+    const widths = t.wide.map((w) => w * size * 0.54);
+    const groups: number[][] = [[]];
+    let left = room;
+    widths.forEach((w, x) => {
+      const full = w + PAD * 2;
+      if (full > left && groups.at(-1)!.length > (groups.length > 1 ? 1 : 0)) {
+        groups.push([0]);
+        left = room - widths[0] - PAD * 2;
+      }
+      groups.at(-1)!.push(x);
+      left -= full;
+    });
+    if (groups.length > 1) notes.push(`${tables.length > 1 ? `“${t.name}” is` : 'The table is'} too wide for one page, so it continues on others with the first column repeated`);
+    if (sheets.length > 1) content.push({ text: t.name, fontSize: 14, bold: true, margin: [0, 0, 0, 8], pageBreak: i ? 'before' : undefined });
+    groups.forEach((xs, g) => {
+      const rest = room - xs.reduce((n, x) => n + widths[x] + PAD * 2, 0);
+      content.push({
+        table: {
+          headerRows: t.cells.length > 1 ? 1 : 0, dontBreakRows: true,
+          // One column that is wider than the page wraps. Narrow tables stay narrow.
+          widths: xs.map((x) => (rest < 0 ? Math.max(20, widths[x] + rest / xs.length) : widths[x])),
+          body: t.cells.map((r, y) => xs.map((x) => ({ text: r[x], bold: y === 0 && t.cells.length > 1, alignment: t.right[x] ? 'right' as const : 'left' as const }))),
+        },
+        layout: {
+          hLineWidth: (y, node) => (y === 1 && node.table.headerRows ? 1 : 0.4), vLineWidth: () => 0, hLineColor: (y, node) => (y === 1 && node.table.headerRows ? '#444444' : '#c9cfcc'),
+          fillColor: (y, node) => (y === 0 && node.table.headerRows ? '#e9edeb' : null), paddingLeft: () => PAD, paddingRight: () => PAD, paddingTop: () => 2.5, paddingBottom: () => 2.5,
+        },
+        fontSize: size, pageBreak: g ? 'before' : undefined,
+      } as Content);
+    });
+    if (letters.length < 2e6) letters += t.cells.flat().join('');
+  });
+
+  const def: TDocumentDefinitions = {
+    info: { title }, pageSize: paper === 'LETTER' ? 'LETTER' : 'A4', pageOrientation: sideways ? 'landscape' : 'portrait', pageMargins: [EDGE, EDGE, EDGE, 44], content,
+    defaultStyle: { lineHeight: 1.1 },
+    footer: (page, pages) => (pages > 1 ? { text: `${page} / ${pages}`, alignment: 'center', fontSize: 8, color: '#777777', margin: [0, 14, 0, 0] } : ''),
+  };
+  const blob: Blob = await pdfMake.createPdf(def).getBlob();
+  return { files: [{ blob }], notes: [...notes, ...missingLetters(letters)] };
 }

@@ -101,7 +101,7 @@ class Store {
   private chooseTarget(item: Item) {
     const g = item.group;
     if (this.targets[g]) return;
-    const to = route.pair?.to;
+    const to = route.to;
     this.targets[g] = to && targetsFor(item.format).includes(to) ? to : defaultTarget(item.format);
   }
 
