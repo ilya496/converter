@@ -55,7 +55,7 @@ export const pairTitle = ({ from, to }: Pair) => `${spoken(from)} to ${spoken(to
 export function pairAdvice(from: string, to: string): string | null {
   if (from === 'pdf' && ['docx', 'md', 'html', 'txt'].includes(to))
     return 'Text, headings and paragraphs carry over. Images, tables and exact page layout do not.';
-  if (from === 'docx' && to === 'pdf') return 'Text, headings, lists, tables and images carry over. Fonts, headers and page breaks can differ from Word.';
+  if (from === 'docx' && to === 'pdf') return 'Text, headings, lists, tables and images carry over. Fonts, colors, headers and page breaks do not.';
   if (from === 'heic') return 'HEIC is what iPhones save photos as. Many apps and websites cannot open it.';
   if (to === 'ico') return 'Makes one icon file with several sizes inside, ready to use as a website favicon.';
   if (from === 'xlsx' && to === 'pdf') return 'Every sheet becomes a clean table. Colors, charts and number formats from Excel are not carried over.';

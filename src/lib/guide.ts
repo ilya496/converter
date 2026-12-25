@@ -124,7 +124,7 @@ export function changes({ from, to }: Pair): string[] {
 
     case 'pdf':
       if (kind === 'image') out.push('Every page becomes its own picture. If there are several, they download together as one ZIP file.', 'The pictures have 150 dots per inch, which is good for screens. Pick 300 for printing.', 'Text in a picture can no longer be selected or searched.');
-      else out.push('Lines that belong together are joined into paragraphs again.', 'Scanned pages are pictures of text, and this site cannot read text from pictures.');
+      else out.push('Lines that belong together are joined into paragraphs again.', 'Scanned pages are pictures of text, so there is nothing to convert. The tool “Image to text” can read them.');
       break;
 
     case 'document':

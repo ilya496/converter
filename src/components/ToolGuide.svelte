@@ -1,23 +1,24 @@
 <script lang="ts">
   /** The text under each tool, and under the converters for whole groups of formats. */
-  import { pieces } from '../lib/extra.ts';
+  import { EXTRA } from '../lib/extra.ts';
   import { findPair, spoken } from '../lib/pairs.ts';
   import { HELP } from '../lib/toolguide.ts';
   import { findHub } from '../lib/hubs.ts';
   import { findTool } from '../lib/tools.ts';
   import AdSlot from './AdSlot.svelte';
   import FormatTag from './FormatTag.svelte';
+  import Longer from './Longer.svelte';
+  import Rich from './Rich.svelte';
   import ToolArt from './ToolArt.svelte';
 
   let { page }: { page: { slug: string; next: string[] } } = $props();
   const help = $derived(HELP[page.slug]);
+  const extra = $derived(EXTRA[page.slug]);
   const next = $derived(page.next.map((slug) => {
     const t = findTool(slug), p = findPair(slug), h = findHub(slug);
     return { slug, pair: p, name: t ? t.name : h ? h.name : `${spoken(p!.from)} to ${spoken(p!.to)}`, what: t?.card ?? '', kind: t?.kind };
   }));
 </script>
-
-{#snippet rich(text: string)}{#each pieces(text) as p}{#if p.href}<a href={p.href}>{p.text}</a>{:else}{p.text}{/if}{/each}{/snippet}
 
 <section class="two" aria-labelledby="how">
   <div>
@@ -26,15 +27,17 @@
   </div>
   <div>
     <h2>Good to know</h2>
-    <ul class="dots">{#each help.facts as f (f)}<li>{@render rich(f)}</li>{/each}</ul>
+    <ul class="dots">{#each help.facts as f (f)}<li><Rich text={f} /></li>{/each}</ul>
   </div>
 </section>
 
 <AdSlot index={0} />
 
+{#if extra}<Longer {extra} when="When to use it" />{/if}
+
 <section aria-labelledby="problems">
   <h2 id="problems">If something is not right</h2>
-  <dl>{#each help.problems as [problem, answer] (problem)}<div><dt>{problem}</dt><dd>{@render rich(answer)}</dd></div>{/each}</dl>
+  <dl>{#each [...help.problems, ...(extra?.problems ?? [])] as [problem, answer] (problem)}<div><dt>{problem}</dt><dd><Rich text={answer} /></dd></div>{/each}</dl>
 </section>
 
 <section aria-labelledby="next">

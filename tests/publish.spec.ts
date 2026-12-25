@@ -48,14 +48,25 @@ test.describe('search engines', () => {
     expect([titles.size, descriptions.size]).toEqual([urls.length, urls.length]);
   });
 
-  test('the most used converters have longer help', async () => {
+  test('the most used converters and tools have longer help', async () => {
+    const popular = ['jpg-to-pdf', 'pdf-to-docx', 'pdf-to-jpg', 'docx-to-pdf', 'merge-pdf', 'compress-pdf', 'remove-background', 'heic-to-jpg', 'webp-to-png', 'mp4-to-mp3'];
+    for (const slug of popular) expect(EXTRA[slug]?.guides?.length, slug).toBeGreaterThan(2);
+    const links = new Set<string>();
     for (const [slug, extra] of Object.entries(EXTRA)) {
       const html = await (await get(`/${slug}`)).text();
       expect(html, slug).toContain('Measured with real files');
-      for (const row of extra.sizes.table) expect(row, `${slug}: ${row[0]}`).toHaveLength(extra.sizes.table[0].length);
-      for (const text of [...extra.choose, ...extra.settings, ...extra.problems.map((p) => p[1])])
-        for (const p of pieces(text)) if (p.href) expect((await get(p.href)).status, `${slug}: ${p.href}`).toBe(200);
+      for (const g of extra.guides ?? []) expect(html, slug).toContain(`>${g.title.replaceAll('&', '&amp;')}</h3>`);
+      for (const { table } of [extra.sizes, ...(extra.compare ? [extra.compare] : [])]) for (const row of table) expect(row, `${slug}: ${row[0]}`).toHaveLength(table[0].length);
+      const texts = [...extra.choose, ...extra.settings, extra.sizes.note ?? '', extra.compare?.note ?? '', ...(extra.guides ?? []).flatMap((g) => g.steps), ...extra.problems.map((p) => p[1])];
+      for (const text of texts) for (const p of pieces(text)) {
+        expect(p.text, slug).not.toMatch(/\]\(/);
+        if (p.href) links.add(p.href);
+      }
+      // A question that the short help answers already must not come twice.
+      const asked = [...(HELP[slug]?.problems ?? []), ...extra.problems].map((p) => p[0]);
+      expect(new Set(asked).size, slug).toBe(asked.length);
     }
+    for (const href of links) if (!href.startsWith('https://')) expect((await get(href)).status, href).toBe(200);
   });
 
   test('links in the help of tools and group converters lead somewhere', async () => {
