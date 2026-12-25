@@ -15,15 +15,15 @@ const text = (runs: Run[], bold = false): ContentText['text'] =>
 
 const SIZES = [22, 17, 14, 12, 11, 11];
 
-/** The built-in font has Latin, Greek and Cyrillic letters. */
-const UNSUPPORTED = /[^\u0000-\u052f\u1e00-\u20bf\u2100-\u214f\u2190-\u2193\u2200-\u22ff\u25ca\ufb00-\ufb04\ufeff\u2022]/u;
+/** The built-in font (Roboto) has Latin, Greek and Cyrillic letters and a few signs, but no arrows or check boxes. */
+const UNSUPPORTED = /[^\0-~\u00a0-\u017f\u018f\u0192\u01a0\u01a1\u01af\u01b0\u01f0\u01fa-\u01ff\u0218-\u021b\u02bc\u02c6\u02c7\u02c9\u02d8-\u02dd\u0300\u0301\u0303\u0309\u0323\u0384-\u03ce\u0400-\u0513\u1e80-\u1e85\u1e9e\u1ea0-\u1ef9\u2000-\u200b\u2010\u2011\u2013-\u2015\u2017-\u201e\u2020-\u2022\u2025-\u2027\u2030\u2032\u2033\u2039\u203a\u203c\u2044\u2070\u2074-\u208e\u20a3\u20a4\u20a6-\u20ac\u20b9\u20ba\u20bd\u2105\u2113\u2116\u2122\u2126\u212e\u215b-\u215e\u2202\u2206\u220f\u2211\u2212\u221a\u221e\u222b\u2248\u2260\u2264\u2265\u25a0\u25ca\u25cb\u25cf\ufb01-\ufb04\ufeff]/u;
 
 async function maker() {
   const [{ default: pdfMake }, { default: vfs }] = await Promise.all([import('pdfmake/build/pdfmake.min.js'), import('pdfmake/build/vfs_fonts.js')]);
   pdfMake.addVirtualFileSystem(vfs);
   return pdfMake;
 }
-const missingLetters = (all: string) => (UNSUPPORTED.test(all) ? ['Some characters, such as emoji or Asian scripts, are missing from the PDF font and may show as boxes'] : []);
+const missingLetters = (all: string) => (UNSUPPORTED.test(all) ? ['Some characters, such as emoji, arrows or Asian scripts, are missing from the PDF font and may show as boxes'] : []);
 
 export async function writePdf(blocks: Block[], title: string, paper: string): Promise<WorkerResult> {
   const pdfMake = await maker();
@@ -68,6 +68,10 @@ export async function writePdf(blocks: Block[], title: string, paper: string): P
       }
     }
   });
+
+  // Space below the last line would open an empty page if it does not fit.
+  const last = content.at(-1) as { margin?: number[] } | undefined;
+  if (last?.margin) last.margin[3] = 0;
 
   const def: TDocumentDefinitions = {
     info: { title }, pageSize: paper === 'LETTER' ? 'LETTER' : 'A4', pageMargins: [56, 56, 56, 60], content,

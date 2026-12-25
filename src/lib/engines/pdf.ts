@@ -59,7 +59,7 @@ export async function pdfToImages(src: Source, target: string, settings: Setting
   }
 }
 
-interface Line { text: string; x: number; y: number; size: number; bold: boolean; end: number; page: number }
+interface Line { text: string; x: number; y: number; size: number; bold: boolean; end: number; page: number; most: number }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -84,9 +84,11 @@ export async function pdfToHtml(file: File, ctx: Ctx): Promise<string> {
           if (cur && Math.abs(cur.y - y) < size * 0.5 && gap > -size) {
             cur.text += (gap > size * 0.2 && !/\s$/.test(cur.text) && !/^\s/.test(it.str) ? ' ' : '') + it.str;
             cur.end = x + it.width;
+            // The size of the line is that of its longest part, not of a large bullet in front.
+            if (it.str.length > cur.most) { cur.size = size; cur.most = it.str.length; }
           } else if (it.str.trim()) {
             const font = `${it.fontName} ${styles[it.fontName]?.fontFamily ?? ''}`;
-            cur = { text: it.str, x, y, size, bold: /bold|black|heavy/i.test(font), end: x + it.width, page: n };
+            cur = { text: it.str, x, y, size, bold: /bold|black|heavy/i.test(font), end: x + it.width, page: n, most: it.str.length };
             lines.push(cur);
           }
         }
@@ -110,7 +112,27 @@ export async function pdfToHtml(file: File, ctx: Ctx): Promise<string> {
   const edges = new Map<string, number>();
   const column = (l: Line) => `${l.page}:${Math.round(l.x / (body * 2))}`;
   for (const l of real) edges.set(column(l), Math.max(edges.get(column(l)) ?? 0, l.end));
-  const pageRight = Math.max(...real.map((l) => l.end));
+  const pageRight = real.reduce((m, l) => Math.max(m, l.end), 0);
+  /** Columns of running text: many lines of words, most of which reach the right edge. Addresses, tables and indexes do not. */
+  const groups = new Map<string, Line[]>();
+  for (const l of real) groups.set(column(l), [...(groups.get(column(l)) ?? []), l]);
+  const running = new Map<number, { x: number; end: number }[]>();
+  for (const ls of groups.values()) {
+    // Not the furthest end: a page header above the column may be much wider.
+    const end = ls.map((l) => l.end).sort((a, b) => a - b)[Math.floor(ls.length * 0.85)], text = ls.map((l) => l.text).join('');
+    if (ls.length < 6 || text.length < ls.length * 18 || (text.match(/\p{L}/gu)?.length ?? 0) < text.length * 0.65) continue;
+    if (ls.filter((l) => Math.abs(end - l.end) < body * 4).length < ls.length * 0.5) continue;
+    running.set(ls[0].page, [...(running.get(ls[0].page) ?? []), { x: ls.reduce((m, l) => Math.min(m, l.x), Infinity), end }]);
+  }
+  const inColumn = (l: Line) => running.get(l.page)?.find((c) => l.x > c.x - body * 0.5 && l.x < c.x + body * 4 && l.end < c.end + body);
+
+  // The usual distance between two lines, so that wide line spacing does not look like the end of a paragraph.
+  const words = (l: Line) => l.text.match(/\p{L}{2,}/gu)?.length ?? 0;
+  const steps = real.flatMap((l, i) => {
+    const p = real[i - 1], step = p ? (p.y - l.y) / l.size : 0;
+    return p && p.page === l.page && step > 0.8 && step < 3 && Math.abs(p.size - l.size) < 0.5 && Math.abs(p.x - l.x) < body && words(p) > 3 && words(l) > 3 ? [step] : [];
+  }).sort((a, b) => a - b);
+  const usual = steps.length > 9 ? steps[steps.length >> 1] : 1.2;
 
   const html: string[] = [];
   let para: string[] = [];
@@ -126,10 +148,18 @@ export async function pdfToHtml(file: File, ctx: Ctx): Promise<string> {
     const bullet = /^\s*([•●○◦▪■‣·–-]|\d{1,2}[.)])\s/.test(l.text);
     const gap = prev && prev.page === l.page ? prev.y - l.y : 0;
     // A line that stops well before the edge of its column is the last one of its paragraph.
-    const room = prev ? edges.get(column(prev))! - prev.end : 0;
+    const col = prev && inColumn(prev), next = inColumn(l), same = col && next;
+    // A sentence that goes on at the top of the next column.
+    const flows = prev && same && col !== next && prev.page === l.page && /^\s*\p{Ll}/u.test(l.text) && !/[.!?:]\s*$/.test(prev.text);
+    const room = prev ? (col?.end ?? edges.get(column(prev))!) - prev.end : 0;
     const ended = prev && /[.!?:;]["')\]]?\s*$/.test(prev.text) && room > body * 6;
-    const alone = prev && prev.end - prev.x < (pageRight - prev.x) * 0.4 && l.end - l.x < (pageRight - l.x) * 0.4;
-    const broke = !prev || t !== tag || bullet || gap > l.size * 1.75 || gap < 0 || ended || alone || room > (prev.end - prev.x) * 0.5 || (prev.page !== l.page && /[.!?:]\s*$/.test(prev.text));
+    // Short lines below each other, such as an address, stay apart. Lines in a narrow column are not short.
+    const alone = prev && !same && prev.end - prev.x < (pageRight - prev.x) * 0.4 && l.end - l.x < (pageRight - l.x) * 0.4;
+    const indented = prev && next === col && l.x - prev.x > body * 0.8 && l.x - prev.x < body * 4 && /[.!?:]["')\]]?\s*$/.test(prev.text);
+    // A small letter after a line of words, or after a split word, goes on with the sentence, even where the lines are uneven.
+    const goesOn = prev && gap > 0 && gap < l.size * Math.max(1.6, usual * 1.2) && Math.abs(l.x - prev.x) < body * 4 && /^\s*\p{Ll}/u.test(l.text)
+      && (/\p{L}-\s*$/u.test(prev.text) || (/[\p{L},]\s*$/u.test(prev.text) && words(prev) > 3));
+    const broke = !prev || t !== tag || bullet || indented || (!flows && (gap > l.size * Math.max(1.75, usual * 1.3) || gap < 0)) || ended || (!goesOn && (alone || room > (prev.end - prev.x) * 0.5)) || (prev.page !== l.page && /[.!?:]\s*$/.test(prev.text));
     if (broke) { flush(); tag = t; }
     para.push(l.text.trim());
     prev = l;

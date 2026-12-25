@@ -16,6 +16,9 @@ export type Block =
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'HEAD', 'IFRAME', 'OBJECT', 'SVG', 'VIDEO', 'AUDIO', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA']);
 const BLOCKS = new Set(['P', 'DIV', 'SECTION', 'ARTICLE', 'MAIN', 'HEADER', 'FOOTER', 'NAV', 'ASIDE', 'FIGURE', 'FIGCAPTION', 'BLOCKQUOTE', 'UL', 'OL', 'LI', 'DL', 'DT', 'DD', 'TABLE', 'PRE', 'HR', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BODY', 'ADDRESS', 'DETAILS', 'SUMMARY', 'FORM', 'CENTER']);
 
+/** The small arrow behind a footnote that leads back up. On paper it is useless, and the PDF font does not have it. */
+const isWayBack = (el: Element) => el.tagName === 'A' && /^#(foot|end)note-ref-/.test(el.getAttribute('href') ?? '');
+
 type Style = Omit<Run, 'text'>;
 interface Place { quote: number; item?: { level: number; ordered: boolean; list: number; index: number }; heading?: number; bold?: boolean; align?: 'center' | 'right' }
 
@@ -77,7 +80,7 @@ export async function toBlocks(doc: Document): Promise<{ blocks: Block[]; skippe
       if (c.nodeType === 3) { runs.push({ ...s, text: c.nodeValue ?? '' }); continue; }
       if (c.nodeType !== 1) continue;
       const el = c as Element, t = el.tagName.toUpperCase();
-      if (SKIP.has(t) || el.hasAttribute('hidden')) continue;
+      if (SKIP.has(t) || el.hasAttribute('hidden') || isWayBack(el)) continue;
 
       if (t === 'BR') runs.push({ ...s, text: '\n' });
       else if (t === 'IMG') {

@@ -1,4 +1,4 @@
-import { unzipSync, strFromU8 } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { ConvertError, type Ctx, type Source } from '../types.ts';
 import { pdfToHtml } from '../engines/pdf.ts';
 
@@ -47,10 +47,30 @@ export async function readDocument(src: Source, ctx: Ctx, notes: string[]): Prom
   return doc;
 }
 
+/** Takes out text that is hidden in Word, which would show up in the result, and says what cannot be carried over. */
+async function prepareDocx(file: File, notes: string[]): Promise<ArrayBuffer> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let parts: Record<string, Uint8Array>;
+  // Files that cannot be opened are explained by the next step.
+  try { parts = unzipSync(bytes, { filter: (f) => /^word\/(document|header|footer)\d*\.xml$/.test(f.name) }); } catch { return bytes.buffer; }
+  const main = Object.keys(parts).find((n) => n.startsWith('word/document'));
+  if (!main) return bytes.buffer;
+  const text = strFromU8(parts[main]);
+  if (/<m:oMath[ >]/.test(text)) notes.push('Equations were left out');
+  if (Object.keys(parts).some((n) => n !== main && /\p{L}/u.test([...strFromU8(parts[n]).matchAll(/<w:t(?: [^>]*)?>([^<]*)/g)].map((m) => m[1]).join('')))) notes.push('Headers and footers were left out');
+  if (!text.includes('<w:vanish')) return bytes.buffer;
+  const xml = new DOMParser().parseFromString(text, 'application/xml');
+  for (const v of [...xml.getElementsByTagName('w:vanish')]) {
+    const run = v.parentElement?.parentElement;
+    if (run?.tagName === 'w:r' && !/^(0|false|off)$/.test(v.getAttribute('w:val') ?? '')) run.remove();
+  }
+  return zipSync({ ...unzipSync(bytes), [main]: strToU8(new XMLSerializer().serializeToString(xml)) }, { level: 0 }).buffer as ArrayBuffer;
+}
+
 async function docxToHtml(file: File, notes: string[]): Promise<string> {
   const mammoth = (await import('mammoth/mammoth.browser.min.js')).default;
   try {
-    const res = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() }, { styleMap: ["p[style-name='Title'] => h1:fresh", "p[style-name='Subtitle'] => p:fresh", 'u => u'] });
+    const res = await mammoth.convertToHtml({ arrayBuffer: await prepareDocx(file, notes) }, { styleMap: ["p[style-name='Title'] => h1:fresh", "p[style-name='Subtitle'] => p:fresh", 'u => u'] });
     return res.value;
   } catch (e) {
     console.warn(e);
