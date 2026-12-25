@@ -27,7 +27,7 @@ test.describe('search engines', () => {
   test('every page in the sitemap describes itself, once', async () => {
     expect(await (await get('/robots.txt')).text()).toContain(`Sitemap: ${SITE}/sitemap.xml`);
     const urls = one(await (await get('/sitemap.xml')).text(), /<loc>(.*?)<\/loc>/g);
-    expect(urls).toHaveLength(allPairs().length + TOOLS.length + HUBS.length + 3);
+    expect(urls).toHaveLength(allPairs().length + TOOLS.length + HUBS.length + 5);
     const titles = new Set(), descriptions = new Set();
     for (const url of urls) {
       const res = await get(url.replace(SITE, ''));

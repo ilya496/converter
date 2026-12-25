@@ -5,7 +5,7 @@ import { SITE } from './site.ts';
 import { findTool, type Tool } from './tools.ts';
 
 /** Pages that are only text, without a converter. */
-const TEXTS = ['conversions', 'privacy'] as const;
+const TEXTS = ['conversions', 'about', 'contact', 'privacy'] as const;
 
 const read = () => (typeof location === 'undefined' ? '' : location.pathname.replace(/^\/|\/$/g, ''));
 
@@ -27,6 +27,8 @@ class Route {
       case 'hub': return this.hub!.title;
       case 'tool': return this.tool!.title;
       case 'conversions': return `All file conversions | ${SITE.name}`;
+      case 'about': return `About ${SITE.name}: a file converter that uploads nothing`;
+      case 'contact': return `Contact us | ${SITE.name}`;
       case 'privacy': return `Privacy | ${SITE.name}`;
       case 'missing': return `Page not found | ${SITE.name}`;
     }

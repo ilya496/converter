@@ -21,7 +21,7 @@ Any other static host works too, but without the link shortener, as long as it s
 
 The build writes the recommended headers to `dist/_headers`, which Cloudflare and Netlify read. On other hosts, copy them into the server settings. Two of them (`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`) let ffmpeg use several processor cores. On a host that cannot set headers, such as GitHub Pages, the service worker adds them from the second page view. Until then ffmpeg runs on one core, which is slower but works.
 
-The contact section links to GitHub issues, and to the address in `email` in `src/lib/site.ts` if there is one.
+The contact page, and the Contact section at the bottom of the other pages, link to GitHub issues, and to the address in `email` in `src/lib/site.ts` if there is one.
 
 ## Short links
 

@@ -97,7 +97,7 @@ test('converting sends nothing anywhere', async ({ page }) => {
 
 test('every page is finished HTML with its own title', async ({ request }) => {
   const titles = new Set<string>();
-  const slugs = ['', 'conversions', 'privacy', ...[...allPairs(), ...TOOLS, ...HUBS].map((p) => p.slug)];
+  const slugs = ['', 'conversions', 'about', 'contact', 'privacy', ...[...allPairs(), ...TOOLS, ...HUBS].map((p) => p.slug)];
   for (const slug of slugs) {
     const html = await (await request.get(`/${slug}`)).text();
     expect(html, slug).toMatch(/<h1[^>]*>/);
@@ -115,15 +115,36 @@ test('the page shows without JavaScript', async ({ browser, baseURL }) => {
   expect(await page.content()).toContain('needs JavaScript turned on');
 });
 
-test('about and contact are reachable, and contact goes to the project', async ({ page }) => {
+test('about and contact are reachable from every page, and contact goes to the project', async ({ page, request }) => {
   await page.goto('/heic-to-jpg');
-  await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'About' }).click();
-  await expect(page.getByRole('heading', { name: 'About', exact: true })).toBeInViewport();
-  // Straight after the first jump: with smooth scrolling, this second one got lost.
-  await page.getByRole('link', { name: 'Contact', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Contact', exact: true })).toBeInViewport();
-  await expect(page.getByRole('link', { name: SITE.email })).toHaveAttribute('href', `mailto:${SITE.email}`);
+  const menu = page.getByRole('navigation', { name: 'Site' });
+  await menu.getByRole('link', { name: 'About' }).click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page).toHaveTitle(/^About Pleat/);
+  await expect(page.getByRole('heading', { name: 'About Pleat', level: 1 })).toBeInViewport();
+  await menu.getByRole('link', { name: 'Contact' }).click();
+  await expect(page).toHaveURL(/\/contact$/);
+  await expect(page.getByRole('heading', { name: 'Contact us', level: 1 })).toBeInViewport();
+  await expect(page.getByRole('link', { name: SITE.email }).first()).toHaveAttribute('href', `mailto:${SITE.email}`);
   expect(await page.getByRole('link', { name: 'Report a problem' }).getAttribute('href')).toContain('github.com/ilya496/converter/issues/new');
+  // Visitors without scripts and search engines follow the links in the finished HTML.
+  for (const slug of ['', 'heic-to-jpg', 'merge-pdf', 'video-converter', 'privacy', 'about', 'contact']) {
+    const html = await (await request.get(`/${slug}`)).text();
+    for (const to of ['about', 'contact', 'privacy']) expect(html, slug).toContain(`<a href="/${to}"`);
+    // Neither page repeats itself in the sections below it.
+    for (const id of ['about', 'contact']) expect(html.split(`id="${id}"`), `${slug} ${id}`).toHaveLength(2);
+  }
+  expect(await (await request.get('/sitemap.xml')).text()).toMatch(/\/about<[^]*\/contact</);
+});
+
+test('looking at the contact page keeps the files that were added', async ({ page }) => {
+  await page.goto('/');
+  await add(page, 'transparent.png');
+  await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Contact' }).click();
+  await expect(page.getByRole('heading', { name: 'Contact us', level: 1 })).toBeVisible();
+  await page.goBack();
+  await page.getByTestId('convert-image').click();
+  await expect(page.getByTestId('download-image')).toBeVisible();
 });
 
 test('works offline right after the first visit', async ({ browser, baseURL, browserName }) => {

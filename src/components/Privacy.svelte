@@ -2,7 +2,7 @@
   import { ADS, adsLive, ANALYTICS, SITE } from '../lib/site.ts';
 </script>
 
-<article>
+<article class="text">
   <h1>Privacy</h1>
   <p class="lead">Your files never leave your device. This page explains that, and the few things that do involve a server or other companies.</p>
 
@@ -40,18 +40,10 @@
   {/if}
 
   <h2>When you contact us</h2>
-  <p>The buttons in the Contact section open a form on <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>. What you write there is public.{#if SITE.email}{' '}If you write to {SITE.email}, your message and address are used only to answer you.{/if}</p>
+  <p>The buttons on the <a href="/contact">contact page</a> open a form on <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>. What you write there is public.{#if SITE.email}{' '}If you write to {SITE.email}, your message and address are used only to answer you.{/if}</p>
 
   <h2>Your rights</h2>
   <p>Depending on where you live, you may have the right to see, correct or delete data about you, or to complain to your data protection authority. {ANALYTICS ? 'This site only holds such data if you allowed statistics, made a short link or have written to it.' : 'This site holds no such data unless you have made a short link or written to it.'}</p>
-  <p>{#if SITE.owner}This site is run by {SITE.owner}.{' '}{/if}{#if SITE.email}Questions about privacy: <a href="mailto:{SITE.email}">{SITE.email}</a>.{:else}For questions about privacy, use the Contact section below.{/if}</p>
+  <p>{#if SITE.owner}This site is run by {SITE.owner}.{' '}{/if}{#if SITE.email}Questions about privacy: <a href="mailto:{SITE.email}">{SITE.email}</a>.{:else}For questions about privacy, use the <a href="/contact">contact page</a>.{/if}</p>
   <p class="muted">Last changed on 24 December 2026.</p>
 </article>
-
-<style>
-  article { display: grid; gap: var(--s3); max-width: 65ch; }
-  h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 780; letter-spacing: -0.02em; }
-  .lead { font-size: 1.1rem; }
-  h2 { margin-top: var(--s4); font-size: 1.25rem; font-weight: 750; }
-  .muted { color: var(--muted); font-size: 0.95rem; }
-</style>

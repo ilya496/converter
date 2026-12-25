@@ -119,7 +119,7 @@
 <div class="page">
   <header>
     <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" />{SITE.name}</a>
-    <nav aria-label="Site"><a href="/#tools">Tools</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+    <nav aria-label="Site"><a href="/#tools">Tools</a><a href="/about">About</a><a href="/contact">Contact</a></nav>
     <!-- Links are stored on a server, so this would mislead next to them. -->
     {#if tool || !route.tool}<p><Icon name="lock" size={18} />Your files stay on this device</p>{/if}
   </header>
