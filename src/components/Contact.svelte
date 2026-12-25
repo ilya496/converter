@@ -1,12 +1,22 @@
 <script lang="ts">
   import { SITE } from '../lib/site.ts';
-  import ContactWays from './ContactWays.svelte';
+
+  const report = `${SITE.repo}/issues/new?${new URLSearchParams({
+    title: 'Problem: ',
+    body: 'Converting from:\nConverting to:\nBrowser:\n\nWhat happened, and what the page said:\n\n(Issues are public, so please do not attach private files.)\n',
+  })}`;
+  const request = `${SITE.repo}/issues/new?${new URLSearchParams({ title: 'New format: ', body: 'Convert from:\nConvert to:\nWhat you would use it for:\n' })}`;
 </script>
 
 <article class="text" id="contact">
   <h1>Contact us</h1>
   <p class="lead">Did a file not convert, is a format missing, or do you have a question? {SITE.email ? 'Write an email or use one of the forms.' : 'Use one of the forms.'}</p>
-  <ContactWays />
+  <div class="ways">
+    <a class="btn" href={report} target="_blank" rel="noopener">Report a problem</a>
+    <a class="btn" href={request} target="_blank" rel="noopener">Ask for a format</a>
+    {#if SITE.email}<a class="btn" href="mailto:{SITE.email}">{SITE.email}</a>{/if}
+  </div>
+  <p class="muted">{SITE.email ? 'The first two' : 'Both'} open a form on GitHub, which needs a free account. What you write there is public.</p>
 
   <h2>If something went wrong</h2>
   <p>Say which formats you used, which browser and device you have, and what the page told you. Your files never reach us, so we cannot look at the one that failed. Please do not send private files.</p>
@@ -22,3 +32,7 @@
     <p>{SITE.name} is run by {SITE.owner}. <a href="/about">More about the site</a></p>
   {/if}
 </article>
+
+<style>
+  .ways { display: flex; flex-wrap: wrap; gap: var(--s3); }
+</style>

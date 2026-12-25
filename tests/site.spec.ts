@@ -101,7 +101,11 @@ test('every page is finished HTML with its own title', async ({ request }) => {
   for (const slug of slugs) {
     const html = await (await request.get(`/${slug}`)).text();
     expect(html, slug).toMatch(/<h1[^>]*>/);
-    expect(html, slug).toContain('id="contact"');
+    // About and Contact are pages of their own: every page links to them, and none repeats them at the bottom.
+    for (const name of ['about', 'contact']) {
+      expect(html, slug).toContain(`href="/${name}"`);
+      expect(html.includes(`id="${name}"`), `${name} on /${slug}`).toBe(slug === name);
+    }
     titles.add(/<title>(.*?)<\/title>/.exec(html)![1]);
   }
   expect(titles.size).toBe(slugs.length);
@@ -131,8 +135,6 @@ test('about and contact are reachable from every page, and contact goes to the p
   for (const slug of ['', 'heic-to-jpg', 'merge-pdf', 'video-converter', 'privacy', 'about', 'contact']) {
     const html = await (await request.get(`/${slug}`)).text();
     for (const to of ['about', 'contact', 'privacy']) expect(html, slug).toContain(`<a href="/${to}"`);
-    // Neither page repeats itself in the sections below it.
-    for (const id of ['about', 'contact']) expect(html.split(`id="${id}"`), `${slug} ${id}`).toHaveLength(2);
   }
   expect(await (await request.get('/sitemap.xml')).text()).toMatch(/\/about<[^]*\/contact</);
 });

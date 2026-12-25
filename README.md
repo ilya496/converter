@@ -21,7 +21,7 @@ Any other static host works too, but without the link shortener, as long as it s
 
 The build writes the recommended headers to `dist/_headers`, which Cloudflare and Netlify read. On other hosts, copy them into the server settings. Two of them (`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`) let ffmpeg use several processor cores. On a host that cannot set headers, such as GitHub Pages, the service worker adds them from the second page view. Until then ffmpeg runs on one core, which is slower but works.
 
-The contact page, and the Contact section at the bottom of the other pages, link to GitHub issues, and to the address in `email` in `src/lib/site.ts` if there is one.
+The contact page links to GitHub issues, and to the address in `email` in `src/lib/site.ts` if there is one.
 
 ## Short links
 
@@ -67,7 +67,7 @@ Once ads are on, Google shows its own consent message in Europe. Bring the two q
 | `src/lib/settings.ts` | The options shown for each target |
 | `src/lib/pairs.ts` | Popular conversions, search, page titles, advice |
 | `src/lib/guide.ts` | The text under each converter |
-| `src/lib/extra.ts` | Longer help, with measured file sizes, for the most used ones |
+| `src/lib/extra.ts` | Longer help for the most used converters and tools: measured numbers, tables and step-by-step guides |
 | `src/lib/tools.ts` | Every tool: its name, texts and the files it takes |
 | `src/lib/toolguide.ts` | The text under each tool and group converter. Keep it true when a tool changes |
 | `src/lib/hubs.ts` | Converters for a whole group of formats, such as `/video-converter` |

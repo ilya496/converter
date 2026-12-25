@@ -7,7 +7,6 @@
   import Contact from './Contact.svelte';
   import Conversions from './Conversions.svelte';
   import Guide from './Guide.svelte';
-  import Info from './Info.svelte';
   import Privacy from './Privacy.svelte';
   import ToolGuide from './ToolGuide.svelte';
 </script>
@@ -30,8 +29,7 @@
     </main>
   {/if}
 
-  {#snippet ad()}{#if route.converts || route.tool}<AdSlot index={route.kind === 'home' ? 0 : 1} />{/if}{/snippet}
-  <Info {ad} page={route.kind} />
+  {#if route.converts || route.tool}<AdSlot index={route.kind === 'home' ? 0 : 1} />{/if}
 
   <footer>
     <a href="/">Home</a>
@@ -50,7 +48,7 @@
   article { display: grid; gap: var(--s4); }
   h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 780; letter-spacing: -0.02em; }
   /* The pages that are only text. */
-  main > :global(.text) { display: grid; gap: var(--s3); max-width: 65ch; }
+  main > :global(.text) { display: grid; gap: var(--s3); }
   main > :global(.text h1) { font-size: clamp(2rem, 5vw, 3rem); font-weight: 780; letter-spacing: -0.02em; }
   main > :global(.text .lead) { font-size: 1.1rem; }
   main > :global(.text h2) { margin-top: var(--s4); font-size: 1.25rem; font-weight: 750; }

@@ -47,3 +47,7 @@
   <p>{#if SITE.owner}This site is run by {SITE.owner}.{' '}{/if}{#if SITE.email}Questions about privacy: <a href="mailto:{SITE.email}">{SITE.email}</a>.{:else}For questions about privacy, use the <a href="/contact">contact page</a>.{/if}</p>
   <p class="muted">Last changed on 24 December 2026.</p>
 </article>
+
+<style>
+  article { max-width: 65ch; }
+</style>
