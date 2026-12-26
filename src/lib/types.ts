@@ -7,6 +7,8 @@ export interface Ctx {
   /** progress is 0..1, or null while the amount of work is unknown. */
   report(stage: string, progress?: number | null): void;
   signal: AbortSignal;
+  /** What people should know about the result. */
+  notes?: string[];
 }
 
 export interface Source { file: File; format: string; base: string }

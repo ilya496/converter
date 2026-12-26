@@ -2,6 +2,7 @@
   /** The yellow area of a tool page, before there are files. */
   import { bench } from '../lib/bench.svelte.ts';
   import type { Tool } from '../lib/tools.ts';
+  import Perks from './Perks.svelte';
   import Rejected from './Rejected.svelte';
   import ToolArt from './ToolArt.svelte';
 
@@ -21,6 +22,7 @@
       <button class="btn ink" onclick={(e) => { e.stopPropagation(); choose(); }}>{tool.button}</button>
       <span class="mouse">or drop {tool.many ? 'them' : 'it'} anywhere on this page</span>
     </div>
+    <div class="perks"><Perks /></div>
   </div>
   <div class="scene"><ToolArt slug={tool.slug} live /></div>
 </div>
@@ -34,7 +36,7 @@
   }
   .slab:hover { box-shadow: inset 0 0 0 0.6rem #ffd21f, inset 0 0 0 calc(0.6rem + 2px) #17201d; }
   .slab.dragging { background: #17201d; color: #ffd21f; }
-  .slab.dragging :is(.actions, .next) { visibility: hidden; }
+  .slab.dragging :is(.actions, .next, .perks) { visibility: hidden; }
   .words { display: grid; justify-items: start; gap: var(--s4); }
   h1 { font-size: clamp(1.9rem, 5vw, 3.25rem); font-weight: 780; letter-spacing: -0.025em; max-width: 14ch; }
   .next { max-width: 42ch; font-size: 1.1rem; }

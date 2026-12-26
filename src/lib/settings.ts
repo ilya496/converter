@@ -57,7 +57,7 @@ export function settingsFor(group: GroupKey, target: string, count: number): Set
         id: 'vquality', label: 'Quality', type: 'select', default: 'original',
         options: [['original', 'Same as original'], ['medium', 'Smaller file'], ['low', 'Smallest file']],
       },
-      { id: 'height', label: 'Resolution', type: 'select', default: '0', options: [['0', 'Same as original'], ['1080', '1080p'], ['720', '720p'], ['480', '480p']] },
+      { id: 'height', label: 'Resolution', type: 'select', default: '0', options: [['0', 'Same as original'], ['1080', '1080p'], ['720', '720p'], ['480', '480p'], ...(target === 'avi' ? [['dvd', 'Old DVD player (720 × 480)'] as [string, string]] : [])] },
       { id: 'mute', label: 'Remove sound', type: 'toggle', default: false },
     ];
 

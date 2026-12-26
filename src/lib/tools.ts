@@ -37,7 +37,7 @@ const SOUND = 'audio/*,.m4a,.opus,.flac,.amr,.wma';
 
 export const TOOLS: Tool[] = [
   {
-    slug: 'merge-pdf', name: 'Merge PDF', title: 'Merge PDF files: free, no upload', heading: 'Merge PDFs into one',
+    slug: 'merge-pdf', name: 'Merge PDF', title: 'Merge PDF files: free, no watermark, no upload', heading: 'Merge PDFs into one',
     lead: 'Add PDFs and pictures, drag them into order, and save one file.', card: 'Join PDFs and pictures into one file',
     kind: 'document', group: 'PDF', opens: ['pdf', ...IMAGES], many: true, accept: `${PDF},${PICTURE}`, button: 'Choose files',
     next: ['compress-pdf', 'split-pdf', 'sign-pdf'],
@@ -49,25 +49,25 @@ export const TOOLS: Tool[] = [
     next: ['merge-pdf', 'compress-pdf', 'sign-pdf'],
   },
   {
-    slug: 'compress-pdf', name: 'Compress PDF', title: 'Compress PDF: smaller files, no upload', heading: 'Make a PDF smaller',
+    slug: 'compress-pdf', name: 'Compress PDF', title: 'Compress PDF: smaller files, no watermark, no upload', heading: 'Make a PDF smaller',
     lead: 'Shrinks the pictures inside. Text stays sharp and selectable.', card: 'Smaller files for email and forms',
     kind: 'document', group: 'PDF', opens: ['pdf'], many: true, accept: PDF, button: 'Choose PDFs',
     next: ['merge-pdf', 'split-pdf', 'sign-pdf'],
   },
   {
-    slug: 'sign-pdf', name: 'Sign PDF', title: 'Sign PDF: draw or type your signature, no upload', heading: 'Sign a PDF',
+    slug: 'sign-pdf', name: 'Sign PDF', title: 'Sign PDF: draw or type your signature, no watermark', heading: 'Sign a PDF',
     lead: 'Draw your signature, put it where it belongs, and save. Nobody else sees the document.', card: 'Draw or type a signature, add text and dates',
     kind: 'document', group: 'PDF', opens: ['pdf'], many: false, accept: PDF, button: 'Choose a PDF',
     next: ['merge-pdf', 'compress-pdf', 'split-pdf'],
   },
   {
-    slug: 'rotate-pdf', name: 'Rotate PDF', title: 'Rotate PDF pages and save them: free, no upload', heading: 'Rotate PDF pages',
+    slug: 'rotate-pdf', name: 'Rotate PDF', title: 'Rotate PDF pages and save them: no watermark, no upload', heading: 'Rotate PDF pages',
     lead: 'Click a page to turn it, or turn them all at once. Then save the PDF the right way up.', card: 'Turn one page or all of them, for good',
     kind: 'document', group: 'PDF', opens: ['pdf'], many: false, accept: PDF, button: 'Choose a PDF',
     next: ['delete-pdf-pages', 'merge-pdf', 'compress-pdf'],
   },
   {
-    slug: 'delete-pdf-pages', name: 'Delete PDF pages', title: 'Delete pages from a PDF: free, no upload', heading: 'Delete pages from a PDF',
+    slug: 'delete-pdf-pages', name: 'Delete PDF pages', title: 'Delete pages from a PDF: no watermark, no upload', heading: 'Delete pages from a PDF',
     lead: 'Click the pages you do not need, and save the rest as a new PDF.', card: 'Click the pages to remove, keep the rest',
     kind: 'document', group: 'PDF', opens: ['pdf'], many: false, accept: PDF, button: 'Choose a PDF',
     next: ['rotate-pdf', 'split-pdf', 'compress-pdf'],
@@ -85,7 +85,7 @@ export const TOOLS: Tool[] = [
     next: ['resize-image', 'remove-background', 'compress-pdf'],
   },
   {
-    slug: 'crop-image', name: 'Crop image', title: 'Crop images online: free, no upload', heading: 'Crop a picture',
+    slug: 'crop-image', name: 'Crop image', title: 'Crop images online: free, no watermark, no upload', heading: 'Crop a picture',
     lead: 'Drag across the part you want. Straighten it, turn it, or cut a circle.', card: 'Pick the part to keep, straighten and turn',
     kind: 'image', group: 'Pictures', opens: IMAGES, many: true, accept: PICTURE, button: 'Choose pictures',
     next: ['compress-image', 'remove-background', 'merge-pdf'],
@@ -97,7 +97,7 @@ export const TOOLS: Tool[] = [
     next: ['compress-image', 'crop-image', 'remove-background'],
   },
   {
-    slug: 'remove-background', name: 'Remove background', title: 'Remove background from images: free, no upload', heading: 'Remove the background',
+    slug: 'remove-background', name: 'Remove background', title: 'Remove background from images: no watermark, no upload', heading: 'Remove the background',
     lead: 'Cuts out people, animals and things in seconds, on your own device.', card: 'Cut out people, animals and things',
     kind: 'image', group: 'Pictures', opens: IMAGES, many: true, accept: PICTURE, button: 'Choose pictures',
     next: ['compress-image', 'resize-image', 'merge-pdf'],

@@ -3,7 +3,7 @@ import * as mb from 'mediabunny';
 import { FORMATS } from '../formats.ts';
 import { aborted, ConvertError, isAbort, type Ctx, type Output, type Source } from '../types.ts';
 import { shapeSound, Stretch, type Loud } from '../sound.ts';
-import { convertMedia, ffmpegArgs, fillIn, viaFfmpeg } from './media.ts';
+import { blobOf, checkRoom, convertMedia, ffmpegArgs, fillIn, viaFfmpeg, WHOLE } from './media.ts';
 
 export interface Facts {
   duration: number;
@@ -92,7 +92,7 @@ async function run(options: Omit<mb.ConversionOptions, 'output' | 'input'>, src:
     await conversion.execute();
     if (ctx.signal.aborted) throw aborted();
     const buffer = (conversion.output.target as mb.BufferTarget).buffer;
-    return buffer?.byteLength ? new Blob([buffer], { type: FORMATS[target].mime }) : null;
+    return buffer?.byteLength ? blobOf(buffer, target) : null;
   } catch (e) {
     throw ctx.signal.aborted ? aborted() : e;
   } finally {
@@ -103,6 +103,7 @@ async function orFfmpeg(first: () => Promise<Blob | null>, then: () => Promise<B
   let blob: Blob | null = null;
   try { blob = await first(); } catch (e) {
     if (isAbort(e) || e instanceof ConvertError) throw e;
+    checkRoom(e);
     console.warn('Browser codecs failed, switching to ffmpeg', e);
   }
   if (ctx.signal.aborted) throw aborted();
@@ -247,7 +248,7 @@ export async function edit(src: Source, e: Edits, facts: Facts, target: string, 
 function filters(e: Edits, video: boolean, silent: boolean, target: string, length: number): string[] {
   const g: string[] = [], n = e.parts.length;
   e.parts.forEach((p, i) => {
-    if (video) g.push(`[0:v:0]trim=${p.start}:${p.end},setpts=PTS-STARTPTS[v${i}]`);
+    if (video) g.push(`[0:v:0]trim=${p.start}:${p.end},setpts=PTS-STARTPTS,${WHOLE}[v${i}]`);
     if (!silent) g.push(`[0:a:0]atrim=${p.start}:${p.end},asetpts=PTS-STARTPTS[a${i}]`);
   });
   g.push(`${e.parts.map((_, i) => `${video ? `[v${i}]` : ''}${silent ? '' : `[a${i}]`}`).join('')}concat=n=${n}:v=${video ? 1 : 0}:a=${silent ? 0 : 1}${video ? '[v]' : ''}${silent ? '' : '[a]'}`);
@@ -305,7 +306,7 @@ export async function shrink(src: Source, facts: Facts, limit: number, mute: boo
       () => viaFfmpeg(src, 'mp4', {}, ctx, { before: [], length: 0, after: [
         '-map', '0:v:0', ...(mute ? ['-an'] : ['-map', '0:a:0?', '-c:a', 'aac', '-b:a', String(p.audio || 64_000)]),
         '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', String(bitrate), '-maxrate', String(Math.round(bitrate * 1.4)), '-bufsize', String(bitrate * 2),
-        '-pix_fmt', 'yuv420p', '-vf', `scale=${p.width}:${p.height}`, ...(slower ? ['-r', String(p.fps)] : []), '-movflags', '+faststart'] }),
+        '-pix_fmt', 'yuv420p', '-vf', `${WHOLE},scale=${p.width}:${p.height}`, ...(slower ? ['-r', String(p.fps)] : []), '-movflags', '+faststart'] }),
       ctx,
     );
     if (!best || blob.size < best.size) best = blob;

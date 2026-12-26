@@ -3,7 +3,7 @@
  * so when an engine changes, check the sentences about it.
  */
 import { FORMATS, groupOf } from './formats.ts';
-import { pairAdvice, spoken, type Pair } from './pairs.ts';
+import { marked, pairAdvice, spoken, type Pair } from './pairs.ts';
 import { settingsFor } from './settings.ts';
 
 /** What a format is, and what opens it. */
@@ -55,8 +55,8 @@ export const FACTS: Record<string, string> = {
 const LOSSY_IMAGE = ['jpg', 'heic', 'webp', 'avif'];
 const LOSSLESS_AUDIO = ['wav', 'flac', 'aiff'];
 const START_QUALITY: Record<string, number> = { jpg: 85, webp: 80, avif: 60 };
-/** Formats the browser itself can take apart, so the video inside can be copied instead of converted. */
-const COPYABLE = ['mp4', 'mov', 'mkv', '3gp'];
+/** Formats whose video can be copied instead of converted. */
+const COPYABLE = ['mp4', 'mov', 'mkv', '3gp', 'flv'];
 
 /** What happens to a file on the way from one format to the other. */
 export function changes({ from, to }: Pair): string[] {
@@ -86,7 +86,7 @@ export function changes({ from, to }: Pair): string[] {
       if (from === 'ico') out.push('Icons are small pictures, usually 256 pixels or less, so the result is small too.');
       out.push(
         to === 'bmp' && !['jpg', 'heic'].includes(from) && 'BMP cannot be see-through, so transparent areas turn white.',
-        from === 'tiff' && 'If the TIFF has several pages, only the first one is converted.',
+        from === 'tiff' && (to === 'pdf' ? 'If the TIFF has several pages, all of them go into the PDF, in the size of the paper that was scanned.' : 'If the TIFF has several pages, only the first one is converted. To get them all, convert it to PDF first, then the PDF to pictures.'),
         from === 'webp' && to !== 'gif' && 'If the WebP is animated, only the first frame is saved.',
         ['jpg', 'heic'].includes(from) && `The place, date and camera details stored inside the ${A} are not copied, which is good for privacy.`,
       );
@@ -101,12 +101,13 @@ export function changes({ from, to }: Pair): string[] {
         break;
       }
       if (to === 'gif') { out.push('The GIF starts out 480 pixels wide with 12 frames per second, which keeps the file manageable. You can change both, or use only the first seconds.'); break; }
-      if (to === 'avi') out.push('The AVI gets MPEG-4 video and MP3 sound, which is what older players expect.');
+      if (to === 'avi') out.push('The AVI gets MPEG-4 video and MP3 sound, which is what older players expect. For an old DVD player, pick its size under “Resolution”.');
       else if (to === 'mkv' && ['mp4', 'mov', 'webm'].includes(from)) out.push('MKV can hold almost any video, so the picture is normally copied as it is. That takes seconds and loses nothing.');
-      else if (['mp4', 'mov'].includes(to) && COPYABLE.includes(from)) out.push('If the video inside is H.264, it is copied as it is. That takes seconds and loses nothing. Anything else is converted to H.264, which plays nearly everywhere.');
+      else if ((['mp4', 'mov'].includes(to) && COPYABLE.includes(from)) || (from === 'flv' && to === 'mkv')) out.push('If the video inside is H.264, it is copied as it is. That takes seconds and loses nothing. Anything else is converted to H.264, which plays nearly everywhere.');
       else if (['mp4', 'mov', 'mkv'].includes(to)) out.push('The video is converted to H.264, which plays nearly everywhere.');
       else out.push('The video is converted from start to finish, so long videos take a while.');
       out.push(
+        from === 'mpg' && 'DVDs and other MPEG-2 recordings often store each picture as two halves. They are put together again, so moving things do not get striped edges.',
         from === 'mkv' && 'Only the main picture and sound are kept. Other languages and subtitles are left out.',
         !['mp4', 'mov', 'webm', 'mkv', 'mpg', '3gp'].includes(from) && 'The first conversion takes longer, because the video engine (about 12 MB) has to download once.',
         'You can also lower the resolution, make the file smaller or remove the sound.',
@@ -176,7 +177,7 @@ export function steps({ from, to }: Pair): string[] {
 
 /** The text search engines show under the link. They cut it off after about 160 characters. */
 export function describe(pair: Pair): string {
-  const start = `Convert ${spoken(pair.from)} to ${spoken(pair.to)} for free in your browser. Files are never uploaded.`;
+  const start = `Convert ${spoken(pair.from)} to ${spoken(pair.to)} for free${marked(pair.to) ? ', without a watermark' : ' in your browser'}. Files are never uploaded.`;
   const more = [pairAdvice(pair.from, pair.to), ...changes(pair)].flatMap((t) => (t ? [t, t.split(/(?<=\.) /)[0]] : []));
   const fits = more.find((t) => start.length + t.length < 160);
   return fits ? `${start} ${fits}` : start;

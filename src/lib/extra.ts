@@ -434,6 +434,466 @@ export const EXTRA: Record<string, Extra> = {
     ],
   },
 
+  'wma-to-mp3': {
+    choose: [
+      'Choose MP3 when a phone, a Mac, a car stereo or a speaker does not play your old Windows Media files. MP3 works on practically everything.',
+      'If the files are WMA Lossless, use [WMA to FLAC](/wma-to-flac). It keeps the full CD quality. You can tell by the size: they take about 7 MB for each minute, normal WMA files take about 1 MB.',
+      'Keep the WMA files until you have listened to a few results. An MP3 cannot be turned back into the original.',
+    ],
+    settings: [
+      '192 kbps suits music, and it is the starting value. Most old WMA files have 128 kbps or less, so the MP3 has room to spare.',
+      '128 kbps makes files about as large as a 128 kbps WMA. Pick it when space is short.',
+      '320 kbps only makes sense for WMA Lossless. It cannot bring back what a smaller file has already dropped.',
+    ],
+    sizes: {
+      about: 'A song of 3.5 minutes:',
+      table: [['File', 'Size'], ['WMA original, 128 kbps', '3.6 MB'], ['MP3, 128 kbps', '3.4 MB'], ['MP3, 192 kbps', '5.0 MB'], ['MP3, 320 kbps', '8.4 MB']],
+      note: 'A WMA Lossless file of 98 seconds went from 10.9 to 2.3 MB at 192 kbps.',
+    },
+    compare: {
+      title: 'Which WMA files can be converted',
+      about: 'WMA is a name for several formats. This is what happened with one real file of each kind:',
+      table: [['Kind', 'Typical for', 'Result'], ['Standard', 'Music copied from CDs', 'Works'], ['Lossless', 'CDs in full quality', 'Works'], ['Professional', 'Surround sound', 'Works, and becomes stereo'], ['Voice', 'Speech at very small sizes', 'Works, but parts that switch to another encoding go missing. The page tells you'], ['Copy protected', 'Songs from old music stores', 'Cannot be converted. The page tells you']],
+    },
+    guides: [
+      { title: 'Convert a whole music folder', steps: [
+        'Drag the folder onto this page. Folders inside it are opened too.',
+        'Album covers and other files get a card of their own. You can ignore them.',
+        'Pick the quality once, press Convert, then Download. You get one ZIP file.',
+        'All songs lie side by side in the ZIP. If you want to keep your album folders, convert one album at a time.',
+      ] },
+      { title: 'Find out if a song is copy protected', steps: [
+        'Add the file here and press Convert.',
+        'If it is protected, the page says so within seconds.',
+        'Songs you copied from your own CDs are usually free. Songs bought from download stores in the 2000s are often locked.',
+      ] },
+      { title: 'Get better sound if you still have the CD', steps: [
+        'Copy the CD again instead of converting the WMA. That way the music is compressed only once.',
+        'Windows Media Player can do it: open its options, choose the tab for copying CDs, and set the format to MP3 or FLAC.',
+        'For the best quality, choose FLAC and make the MP3s for your phone with [FLAC to MP3](/flac-to-mp3).',
+      ] },
+    ],
+    problems: [
+      ['The page says the file is copy protected', 'The store locked it to its own program with DRM. No normal converter can open it. Ask the store for an unprotected version, or look for the song in a store that sells MP3s.'],
+      ['Does the MP3 sound as good as the WMA?', 'At 192 kbps most people hear no difference. A little is always lost when one compressed format is turned into another, so do not convert the same song several times.'],
+      ['Are the title and the artist kept?', 'Yes. Title, artist and album are copied into the MP3.'],
+      ['Can Windows Media Player do this?', 'It copies CDs as MP3, but it does not turn existing WMA files into MP3. That needs a converter.'],
+      ['I have a WMV file', 'That is a video in the same family. [WMV to MP3](/wmv-to-mp3) saves its sound, and [WMV to MP4](/wmv-to-mp4) keeps the picture.'],
+    ],
+  },
+
+  'ogg-to-mp3': {
+    choose: [
+      'Choose MP3 when a car stereo, a music app or a video editor does not take the OGG file.',
+      'Keep OGG for games and websites. Many game engines expect it, and it sounds better than MP3 at small sizes.',
+      'If you want to edit the sound or loop it, use [OGG to WAV](/ogg-to-wav). MP3 adds a tiny silence at the start, which you hear in a loop.',
+    ],
+    settings: [
+      '96 kbps is enough for voice messages.',
+      '192 kbps suits music, and it is the starting value.',
+      '128 kbps makes files only a little larger than a typical OGG song.',
+    ],
+    sizes: {
+      about: 'A song of 3.5 minutes, and a voice message of one minute:',
+      table: [['File', 'Song', 'Voice message'], ['OGG original', '2.9 MB', '0.25 MB'], ['MP3, 96 kbps', '2.5 MB', '0.72 MB'], ['MP3, 192 kbps', '5.0 MB', '1.4 MB'], ['MP3, 320 kbps', '8.4 MB', 'no use']],
+      note: 'Voice messages grow, because the format inside them is made for speech and MP3 is not.',
+    },
+    compare: {
+      title: 'What is inside your OGG file',
+      about: 'OGG is a container for different kinds of sound. All of these work here:',
+      table: [['Kind', 'Where it comes from', 'File endings'], ['Vorbis', 'Music, games, Linux programs', '.ogg, .oga'], ['Opus', 'Voice messages from WhatsApp and Telegram', '.ogg, .oga, .opus']],
+    },
+    guides: [
+      { title: 'Turn a WhatsApp voice message into MP3', steps: [
+        'Open WhatsApp on a computer, in the browser or in its app.',
+        'Point at the voice message, open its menu and choose Download. You get an OGG file.',
+        'Drop it here, pick 96 kbps and convert it. You can add several messages at once.',
+      ] },
+      { title: 'Convert OGG to MP3 on Windows', steps: [
+        'Open this page in Edge, Chrome or Firefox. Nothing has to be installed.',
+        'Drag the files from the folder onto the page, press Convert, then Download.',
+        'The MP3s are in your Downloads folder. Several files come as one ZIP: right-click it and choose Extract All.',
+      ] },
+      { title: 'Convert the sounds of a game', steps: [
+        'Drag the whole sound folder onto this page. Folders inside it are opened too.',
+        'Convert everything at once and download the ZIP.',
+        'If you change the sounds and want to put them back, the game needs OGG again. Use [MP3 to OGG](/mp3-to-ogg) and keep the old file names.',
+      ] },
+    ],
+    problems: [
+      ['The MP3 is larger than the OGG', 'OGG packs sound more tightly. Pick 128 kbps for music or 96 for speech to stay close to its size.'],
+      ['I only want to listen to it', 'Drag the OGG file into an empty browser tab. Chrome, Edge and Firefox play it without converting.'],
+      ['Does it lose quality?', 'A little, because both formats drop parts of the sound. At 192 kbps you will hardly notice. For no further loss, use [OGG to FLAC](/ogg-to-flac).'],
+      ['Are the title and the artist kept?', 'Yes. Title, artist and album are copied into the MP3.'],
+      ['I need only a part of it', 'Cut it with [Trim audio](/trim-audio) first. It opens OGG files too.'],
+    ],
+  },
+
+  'mkv-to-avi': {
+    choose: [
+      'Choose AVI for a device from the 2000s: a DVD player with a USB port, an old TV or media player, or an old Windows program.',
+      'You do not need AVI for VLC. The free player opens MKV files as they are, on computers, phones and tablets.',
+      'For anything newer, [MKV to MP4](/mkv-to-mp4) is the better choice. If the video inside is H.264, it is copied within seconds, without loss, and the file does not grow.',
+    ],
+    settings: [
+      '“Old DVD player” under “Resolution” keeps the picture within 720 × 480. Many of these players refuse anything wider than 720 pixels, and the normal 480p is 854 wide.',
+      '“Same as original” suits computers. In Full HD the AVI gets much larger than the MKV.',
+      'An AVI made here can have up to 2 GB. Going by the test video, that is about 50 minutes in Full HD, an hour and a half in 720p, or more than three hours in the DVD player size.',
+    ],
+    sizes: {
+      about: 'A film trailer of 52 seconds in Full HD with H.264 inside:',
+      table: [['File', 'Size'], ['MKV original', '14.6 MB'], ['AVI, same as original', '34.5 MB'], ['AVI, smaller file', '23.1 MB'], ['AVI, 720p', '18.6 MB'], ['AVI, old DVD player', '8.4 MB'], ['MP4, for comparison', '14.6 MB']],
+      note: 'It took 3 seconds on a fast computer. An older laptop needs several times as long.',
+    },
+    compare: {
+      title: 'MKV, AVI or MP4?',
+      about: 'The main differences:',
+      table: [['Question', 'MKV', 'AVI', 'MP4'], ['From the year', '2002', '1992', '2001'], ['Several languages and subtitles', 'Yes', 'Hardly', 'Rarely used'], ['VLC', 'Plays it', 'Plays it', 'Plays it'], ['Phones and browsers', 'Often not', 'Usually not', 'Play it'], ['DVD players with USB', 'Rarely', 'Often', 'Rarely']],
+    },
+    guides: [
+      { title: 'Watch a film on an old DVD player', steps: [
+        'Add the MKV here and set “Resolution” to “Old DVD player (720 × 480)”.',
+        'Convert it and copy the AVI to a USB stick. The stick should be formatted as FAT32, because old players rarely read anything else.',
+        'Give the file a short name without accents or symbols, such as film1.avi.',
+        'If the player has a DivX logo but no USB port, burn the AVI to a disc as a data file.',
+      ] },
+      { title: 'Get the right language into the AVI', steps: [
+        'An AVI made here has one sound track: the one that the MKV marks as its main one.',
+        'If that is the wrong language, open the MKV in the free program MKVToolNix and untick the other sound tracks.',
+        'Save it as a new MKV. That takes seconds, because nothing is converted. Then convert that file here.',
+      ] },
+      { title: 'Convert a whole series', steps: [
+        'Drag the folder with all episodes onto this page. You set the format once for all of them.',
+        'Convert them, and save each episode with its own Download button when it is done.',
+        'For large episodes, do a few at a time. The finished files stay in memory until you close the page.',
+      ] },
+    ],
+    problems: [
+      ['The DVD player shows an error or a black picture', 'Convert again with “Old DVD player (720 × 480)”. If it still fails, the player may only know real DVDs. A DivX or Xvid logo on the front means that it plays AVI.'],
+      ['The AVI is much larger than the MKV', 'AVI files use an older kind of compression that needs more room for the same picture. Pick 720p, or use MP4 if your device plays it.'],
+      ['The subtitles are gone', 'AVI has no room for them. Some players show a separate .srt file if it has the same name as the video and lies next to it.'],
+      ['The page says the result would be larger than 2 GB', 'Pick 720p or the DVD player size. You can also cut the film in two with [Trim video](/trim-video) first.'],
+      ['Does it work with HEVC or 10-bit MKV files?', 'Yes, both were tested. They are converted like everything else, so your old device does not have to know them.'],
+      ['Is there a watermark?', 'No. Nothing is added to your video, and there is no time limit.'],
+    ],
+  },
+
+  'mov-to-avi': {
+    choose: [
+      'Choose AVI when an old Windows program, DVD player or media player asks for it and does not take MP4.',
+      'In all other cases, use [MOV to MP4](/mov-to-mp4). It plays on Windows, phones and TVs. H.264 video from an iPhone or a Mac is copied within a second and keeps its size.',
+      'To put a video into PowerPoint, use MP4 from version 2013 on. Only older versions want AVI or WMV.',
+    ],
+    settings: [
+      '“Same as original” keeps the picture size. Expect a file more than twice as large as an H.264 original.',
+      '“Smaller file” together with 720p is enough for slides and small screens.',
+      '“Old DVD player” keeps the picture within 720 × 480, which many old players need.',
+    ],
+    sizes: {
+      about: 'A Full HD video of 52 seconds with H.264 inside:',
+      table: [['File', 'Size'], ['MOV original', '14.6 MB'], ['AVI, same as original', '34.5 MB'], ['AVI, 720p', '18.6 MB'], ['AVI, old DVD player', '8.4 MB'], ['MP4, copied', '14.6 MB']],
+      note: 'The AVI took 3 to 6 seconds on a fast computer, the MP4 less than one.',
+    },
+    guides: [
+      { title: 'Open an iPhone video in an old Windows program', steps: [
+        'Copy the video to the PC, or open this page on the iPhone and choose the video there.',
+        'Pick AVI, and 720p if the program is slow with large videos.',
+        'Convert it and open the AVI. If the program shows only a black picture, it lacks the codec. Installing Xvid, which is free, usually helps.',
+      ] },
+      { title: 'Keep upright videos upright', steps: [
+        'Phones store upright videos lying on their side, with a note on how to turn them. AVI has no such note.',
+        'That is why the picture itself is turned here. An upright video of 1080 × 1920 stays exactly that.',
+        'On a wide screen you will see black bars left and right. To fill the screen, crop it in [Trim video](/trim-video) first.',
+      ] },
+      { title: 'Send it instead of converting it', steps: [
+        'If the AVI is only meant for somebody else’s computer, send an MP4. Windows 10 and later play it without extra software.',
+        'If it is too large for an email, use [Compress video](/compress-video) and pick the size.',
+      ] },
+    ],
+    problems: [
+      ['Why is the AVI larger than the MOV?', 'Newer video compression, as in your MOV, fits the same picture into less than half the space. AVI files for old devices cannot use it.'],
+      ['The colors look pale', 'iPhones can record in HDR, which AVI cannot hold. For new videos, turn it off in the iPhone settings under Camera, Record Video, HDR Video.'],
+      ['The page says the result would be larger than 2 GB', 'That is the most an AVI made here can have. Pick 720p, or cut the video with [Trim video](/trim-video) first.'],
+      ['Windows says a codec is missing', 'Your MOV probably holds HEVC. You do not need AVI for that: [MOV to MP4](/mov-to-mp4) turns it into H.264, which Windows plays.'],
+      ['Is there a watermark?', 'No. Nothing is added to your video, and there is no time limit.'],
+    ],
+  },
+
+  'flv-to-mp4': {
+    choose: [
+      'Choose MP4 for old Flash videos. Browsers and phones stopped playing FLV when Flash was switched off, and MP4 works everywhere.',
+      'If the FLV holds H.264, the video is copied as it is. That takes about a second and loses nothing.',
+      'If you only need the sound, for example of a concert or a talk, use [FLV to MP3](/flv-to-mp3).',
+    ],
+    settings: [
+      'Leave “Same as original” on. Only then can H.264 video be copied.',
+      'Older videos have to be converted, and they grow a little so that nothing more gets lost. “Smaller file” makes them smaller than the FLV.',
+      'You do not need to lower the resolution. Most Flash videos are already small, and making them larger would only blur them.',
+    ],
+    sizes: {
+      about: 'Three real Flash videos:',
+      table: [['Video', 'FLV', 'MP4', 'Time'], ['Full HD, 52 s, H.264 inside', '14.6 MB', '14.6 MB, copied', '1 s'], ['480 × 272, 87 s, VP6 inside', '6.0 MB', '7.2 MB', '4 s'], ['346 × 260, 3 min, from 2008', '11.1 MB', '14.8 MB', '5 s']],
+      note: 'With “Smaller file”, the last one came out at 8.2 MB. The times are from a fast computer.',
+    },
+    compare: {
+      title: 'What is inside your FLV',
+      about: 'The age of the file tells you a lot. All of these were tested here:',
+      table: [['Flash version', 'Kind of video', 'What happens'], ['Flash 6 and 7', 'Sorenson', 'Converted'], ['Flash 8, from 2005', 'VP6', 'Converted'], ['Late Flash 9 and newer, from 2007', 'H.264', 'Copied without loss'], ['Screen recordings', 'Screen Video', 'Converted, and gets much smaller']],
+    },
+    guides: [
+      { title: 'Rescue a folder of old Flash videos', steps: [
+        'Drag the whole folder onto this page. Folders inside it are opened too.',
+        'Leave everything as it is and press Convert.',
+        'Press Download. Several videos come as one ZIP file, with the old names.',
+        'Play the MP4s once before you delete the FLV files.',
+      ] },
+      { title: 'Make a recording from OBS usable', steps: [
+        'OBS can record in FLV, because such a file survives a crash. It holds H.264.',
+        'Convert it here with “Same as original”. The picture is copied, so even a long recording is quick.',
+        'The MP4 opens in video editors and on YouTube.',
+      ] },
+      { title: 'Deal with F4V and SWF files', steps: [
+        'F4V is already an MP4 with another name. Add it here to get a clean MP4, or rename the ending.',
+        'SWF is not a video but a small program, such as a game or an animation. It cannot be converted here.',
+        'Many SWF files still run in Ruffle, a free player for old Flash content.',
+      ] },
+    ],
+    problems: [
+      ['The player shows no length, or you cannot jump forward', 'Recorded streams often lack that information. The MP4 made here has the right length, and you can jump to any place.'],
+      ['Will it look better as MP4?', 'It looks the same. Detail that the old video never had cannot be added.'],
+      ['How large may the file be?', 'The MP4 can have up to 2 GB. The FLV itself may be larger, because it is read piece by piece.'],
+      ['The first conversion takes longer', 'The video engine, about 12 MB, has to download once. After that it is stored in your browser.'],
+      ['Is there a watermark?', 'No. Nothing is added to your video, and there is no time limit.'],
+    ],
+  },
+
+  'flv-to-avi': {
+    choose: [
+      'Choose AVI when an old video editor, DVD player or media player asks for it.',
+      'For everything else, [FLV to MP4](/flv-to-mp4) is better. MP4 plays on phones, TVs and in browsers, the files are smaller, and H.264 video is copied without loss.',
+      'If a program accepts both, take MP4. AVI is only the safer choice for devices and programs from before about 2010.',
+    ],
+    settings: [
+      '“Same as original” keeps as much of the picture as possible. The AVI is then two to three times as large as the FLV.',
+      '“Smaller file” suits most old Flash videos, because their picture is small anyway.',
+      '“Old DVD player” only changes videos larger than 720 × 480. Smaller ones keep their size.',
+    ],
+    sizes: {
+      about: 'Three real Flash videos, as AVI and as MP4:',
+      table: [['Video', 'FLV', 'AVI', 'MP4'], ['346 × 260, 3 min', '11.1 MB', '27.2 MB', '14.8 MB'], ['480 × 272, 87 s', '6.0 MB', '11.9 MB', '7.2 MB'], ['Full HD, 52 s', '14.6 MB', '34.5 MB', '14.6 MB']],
+      note: 'With “Smaller file”, the first AVI came out at 16.7 MB.',
+    },
+    compare: {
+      title: 'AVI or MP4 for an old Flash video?',
+      about: 'What speaks for each:',
+      table: [['You want to', 'Take'], ['Watch it on a phone, tablet or new TV', 'MP4'], ['Put it on a website or YouTube', 'MP4'], ['Keep it for many years', 'MP4'], ['Play it on a DVD player with a DivX logo', 'AVI'], ['Open it in VirtualDub or another old editor', 'AVI']],
+    },
+    guides: [
+      { title: 'Edit an old Flash video in an old program', steps: [
+        'Convert the FLV here with “Same as original”, so the editor starts with the best picture.',
+        'Open the AVI. It holds MPEG-4 video of the Xvid kind and MP3 sound.',
+        'If the program asks for a codec, install Xvid, which is free.',
+        'Save the finished video as MP4 if it is meant for other people.',
+      ] },
+      { title: 'Play it on a DVD player', steps: [
+        'Set “Resolution” to “Old DVD player (720 × 480)”. That also keeps the amount of data low enough for old players.',
+        'Copy the AVI to a USB stick formatted as FAT32.',
+        'Use a short file name without accents or symbols.',
+      ] },
+      { title: 'Convert many videos at once', steps: [
+        'Drag the folder onto this page. The settings count for all videos in it.',
+        'Press Convert. The videos are done one after the other.',
+        'Press Download to get them all as one ZIP file.',
+      ] },
+    ],
+    problems: [
+      ['The AVI is much larger than the FLV', 'AVI uses older compression, and every picture is saved again with room to spare. Pick “Smaller file”, or take MP4.'],
+      ['The picture is small on my TV', 'Most Flash videos had fewer than 400 lines. The converter does not blow them up, because your player does that just as well.'],
+      ['Picture and sound do not match', 'Play the FLV in VLC. If it is wrong there too, the fault is in the original.'],
+      ['The page says the result would be larger than 2 GB', 'That is the most an AVI made here can have. Pick a lower resolution, or use MP4.'],
+      ['Is there a watermark?', 'No. Nothing is added to your video, and there is no time limit.'],
+    ],
+  },
+
+  'mpg-to-mp4': {
+    choose: [
+      'Choose MP4 for recordings from DVDs, camcorders and TV cards. Phones, browsers and most video editors do not take MPG.',
+      'The MP4 is much smaller, because MPG uses compression from the 1990s.',
+      'For a website, [MPG to WebM](/mpg-to-webm) also works, but MP4 plays on more devices.',
+    ],
+    settings: [
+      '“Same as original” is the right choice for family videos. The file still shrinks a lot.',
+      '“Smaller file” is fine for sending. On old recordings you will hardly see a difference.',
+      'Leave the resolution alone. A DVD has at most 576 lines, so there is nothing to gain by lowering it.',
+    ],
+    sizes: {
+      about: 'Two real recordings in DVD quality:',
+      table: [['Recording', 'MPG', 'MP4', 'MP4, smaller file'], ['TV camera, 47 s', '41.7 MB', '10.0 MB', '2.4 MB'], ['From a DVD, 29 s', '29.7 MB', '2.1 MB', '1.0 MB']],
+      note: 'Each took 3 to 5 seconds on a fast computer.',
+    },
+    compare: {
+      title: 'Which files count as MPG',
+      about: 'All of these can be added on this page:',
+      table: [['File ending', 'Where it comes from', 'What happens'], ['.mpg, .mpeg', 'TV cards, older cameras', 'Converted to H.264'], ['.vob', 'The VIDEO_TS folder of a DVD', 'Converted to H.264'], ['.ts', 'TV receivers', 'H.264 is copied, older video is converted'], ['.mts, .m2ts', 'HD camcorders (AVCHD)', 'H.264 is copied']],
+    },
+    guides: [
+      { title: 'Save a DVD that you recorded yourself', steps: [
+        'Put in the disc and open the folder VIDEO_TS.',
+        'The film is in the large files, such as VTS_01_1.VOB and VTS_01_2.VOB. Small files are only menus.',
+        'Drag the large ones onto this page. Each becomes an MP4 of its own.',
+        'This does not work with films you bought. Their discs are usually copy protected.',
+      ] },
+      { title: 'Bring camcorder videos to your phone', steps: [
+        'Copy the files from the camera, its disc or its memory card to the computer.',
+        'Add them all here and convert them with “Same as original”.',
+        'Send the MP4s to the phone through your cloud storage, or open this page on the phone and convert them there.',
+      ] },
+      { title: 'Keep only the good parts', steps: [
+        'Open the recording in [Trim video](/trim-video). It takes MPG files too.',
+        'Pull the yellow handles to the start and the end. “Take out a piece” removes something from the middle.',
+        'Save it. You get an MP4.',
+      ] },
+    ],
+    problems: [
+      ['Moving things had striped edges in other programs', 'DVDs and other MPEG-2 recordings often store each picture as two halves. This page notices that and puts them together, so the stripes are gone in the MP4. HD camcorder files (.mts) are copied, so they stay as they are.'],
+      ['Is MP4 the same as MPEG-4?', 'Yes. MP4 is the file ending of the MPEG-4 standard. MPG files hold the older MPEG-1 or MPEG-2.'],
+      ['The people look too wide or too thin', 'DVD pictures are stored squeezed, and the file says how to stretch them. The MP4 keeps that information. A few simple players ignore it, so try VLC.'],
+      ['The wrong language plays', 'A DVD can hold several sound tracks. The page takes the first one.'],
+      ['How large may the file be?', 'The MPG can be larger than 4 GB. The converted MP4 can have up to 2 GB, which is more than two hours in DVD quality.'],
+      ['Is there a watermark?', 'No. Nothing is added to your video, and there is no time limit.'],
+    ],
+  },
+
+  'mpg-to-webm': {
+    choose: [
+      'Choose WebM to put an old recording on your own website or into a wiki that asks for open formats.',
+      'For phones, TVs and sending to people, use [MPG to MP4](/mpg-to-mp4). It is quicker to make and plays on more devices.',
+      'Current browsers play WebM. iPhones do since iOS 17.4 from 2024, so older ones need an MP4 next to it.',
+    ],
+    settings: [
+      '“Smaller file” suits most websites. DVD-quality video then needs about 1.6 megabits per second.',
+      '“Smallest file” is good for previews and for visitors on mobile data.',
+      '“Remove sound” is right for a video that plays by itself in the background. Browsers only start silent ones.',
+    ],
+    sizes: {
+      about: 'Two real recordings in DVD quality:',
+      table: [['File', 'TV camera, 47 s', 'From a DVD, 29 s'], ['MPG original', '41.7 MB', '29.7 MB'], ['WebM, same as original', '23.9 MB', '7.9 MB'], ['WebM, smaller file', '9.4 MB', '4.2 MB'], ['MP4, same as original', '10.0 MB', '2.1 MB']],
+      note: 'The WebM files took 11 to 22 seconds on a fast computer, the MP4s 3 to 5. “Smallest file” made the first one 4.8 MB.',
+    },
+    guides: [
+      { title: 'Put the video on your website', steps: [
+        'Convert it with “Smaller file” and upload the WebM next to your page.',
+        'Add this where the video should appear: <video src="film.webm" controls></video>',
+        'Open the page on a phone to check that it starts quickly. If it does not, convert again with “Smallest file”.',
+      ] },
+      { title: 'Offer MP4 for older iPhones', steps: [
+        'Make both files here, one with this page and one with [MPG to MP4](/mpg-to-mp4).',
+        'Name both: <video controls><source src="film.webm" type="video/webm"><source src="film.mp4" type="video/mp4"></video>',
+        'Each browser takes the first one that it can play.',
+      ] },
+      { title: 'Make a silent video that loops in the background', steps: [
+        'Cut out a few seconds with [Trim video](/trim-video). You get an MP4.',
+        'Turn it into WebM with [MP4 to WebM](/mp4-to-webm), and switch on “Remove sound”.',
+        'Use this: <video src="loop.webm" autoplay muted loop playsinline></video>',
+      ] },
+    ],
+    problems: [
+      ['Why is the WebM larger than the MP4?', '“Same as original” gives WebM a lot of room, so that nothing visible gets lost. With “Smaller file” both are close.'],
+      ['It takes long', 'WebM needs more work than MP4. Keep the tab open and visible until it is done.'],
+      ['Moving things had striped edges in the MPG', 'DVDs and other MPEG-2 recordings often store each picture as two halves. This page puts them together, so the stripes are gone in the WebM.'],
+      ['How large may the MPG be?', 'There is no fixed limit for the file you add. The finished WebM can have up to 2 GB.'],
+      ['Is there a watermark?', 'No. Nothing is added to your video, and there is no time limit.'],
+    ],
+  },
+
+  'tiff-to-pdf': {
+    choose: [
+      'Choose PDF to send or print a scan. Everybody can open it, and a TIFF with many pages becomes one document.',
+      'Keep the TIFF as the original if it is for an archive or a print shop.',
+      'If you need single pictures instead, make the PDF first and then use [PDF to JPG](/pdf-to-jpg). [TIFF to JPG](/tiff-to-jpg) only takes the first page.',
+    ],
+    settings: [
+      '“Match each image” gives pages in the size of the paper that was scanned, if the TIFF says how fine the scan is. Nearly all scanners store that.',
+      'A4 or US Letter puts every page on the same paper, with a small margin. Use it when the scans have different sizes.',
+      'With several files, “Put all images in one PDF” makes one document. Switch it off to get one PDF for each TIFF.',
+    ],
+    sizes: {
+      about: 'Scans at 300 dots per inch, and one photo:',
+      table: [['TIFF', 'Size', 'PDF'], ['10 pages, black and white', '0.9 MB', '1.4 MB'], ['10 pages, gray', '8.7 MB', '7.7 MB'], ['3 pages, color, not compressed', '75.7 MB', '1.7 MB'], ['Photo, 6 megapixels', '44.2 MB', '2.1 MB']],
+      note: 'Text and drawings are kept exactly. Photos and grainy color scans are saved as JPG at high quality, or the PDF would be huge.',
+    },
+    guides: [
+      { title: 'Turn single scans into one document', steps: [
+        'Select all TIFF files and drag them onto this page together.',
+        'Put them in order with the arrows next to each file.',
+        'Leave “Put all images in one PDF” on, press Convert, then Download.',
+        'If a page is missing later, add it with [Merge PDF](/merge-pdf).',
+      ] },
+      { title: 'Make the scan searchable', steps: [
+        'A scan is only a picture of text, in a TIFF as well as in a PDF.',
+        'Open the finished PDF in [Image to text](/image-to-text). It reads the words on every page.',
+        'Save it as a searchable PDF. It looks the same, but you can search it and copy text.',
+      ] },
+      { title: 'Get it small enough for an email', steps: [
+        'Look at the size of the finished PDF. Black and white pages take about 0.15 MB each.',
+        'If it is too large, open it in [Compress PDF](/compress-pdf).',
+        'For the next scan, choose black and white in the scanner program if there are no photos on the page.',
+      ] },
+    ],
+    problems: [
+      ['What is the difference between TIF and TIFF?', 'None. Old versions of Windows only allowed three letters. Both endings work here.'],
+      ['Are all pages converted?', 'Yes. Every page of the TIFF becomes a page of the PDF. Small previews that some programs hide in the file are left out.'],
+      ['A page lies on its side', 'If the TIFF says how to hold the page, it is turned by itself. Otherwise use [Rotate PDF](/rotate-pdf).'],
+      ['The pages are far too large', 'The TIFF does not say how fine the scan is. Choose A4 or US Letter under “Page size”.'],
+      ['I cannot mark the text in the PDF', 'It is a picture. [Image to text](/image-to-text) puts invisible text behind it, so you can mark and search it.'],
+      ['Can I do this on Windows without a converter?', 'For a single page, yes: open the TIFF in Photos, choose Print and pick “Microsoft Print to PDF”. For many pages or exact paper sizes, this page is quicker.'],
+    ],
+  },
+
+  'docx-to-html': {
+    choose: [
+      'Choose HTML to put a text from Word on a website, into a blog or into an online shop, without the clutter that Word adds.',
+      'If your blog or wiki uses Markdown, take [Word to Markdown](/docx-to-md).',
+      'If the document should look the same everywhere, for example a CV or a form, use [Word to PDF](/docx-to-pdf). HTML drops fonts and page breaks on purpose.',
+    ],
+    settings: [],
+    sizes: {
+      about: 'A Word file of 3 pages with 6 tables, 4 pictures, footnotes and links:',
+      table: [['File', 'Size'], ['Word document', '1.3 MB'], ['HTML, with the pictures inside', '32 KB'], ['Markdown, without pictures', '11 KB']],
+      note: 'Most of the Word file was fonts, which a web page does not need. Pictures become about a third larger than they were, because HTML has to store them as text.',
+    },
+    compare: {
+      title: 'What Word becomes in the code',
+      about: 'Only plain tags are used, without classes, inline styles or anything made for Word:',
+      table: [['In Word', 'In the HTML'], ['Title and headings', 'h1 to h6'], ['Bold, italic, underlined, crossed out', 'strong, em, u, s'], ['Lists', 'ul and ol, also inside one another'], ['Tables', 'table, with joined cells'], ['Links and footnotes', 'a, with the notes at the end'], ['Pictures', 'img, stored in the same file'], ['Fonts, colors, page layout', 'Left out'], ['Headers, footers, page numbers', 'Left out']],
+    },
+    guides: [
+      { title: 'Paste it into WordPress', steps: [
+        'Convert the document and open the HTML file in a text editor, such as Notepad.',
+        'Copy everything between <body> and </body>.',
+        'In WordPress, add a block of the type “Custom HTML” and paste it.',
+        'Upload larger pictures to the media library instead. Pages load faster that way.',
+      ] },
+      { title: 'Put it online as a page of its own', steps: [
+        'The file is a finished web page. Open it in a browser to check it.',
+        'Rename it, for example to index.html, and upload it to your web space.',
+        'To change how it looks, edit the few lines between <style> and </style>. They set the width, the font and the table lines.',
+      ] },
+      { title: 'Prepare the Word file for the best result', steps: [
+        'Use the styles “Heading 1”, “Heading 2” and so on. Text that is only large and bold does not become a heading.',
+        'Make lists with the list buttons, not with typed dashes.',
+        'Write a description for each picture under “Alt text”. It is carried over, and it helps blind people and search engines.',
+      ] },
+    ],
+    problems: [
+      ['Where are the pictures?', 'Inside the HTML file, so nothing can get lost. To get them as separate files, rename the Word file from .docx to .zip and look in the folder word/media.'],
+      ['The fonts and colors are gone', 'That is on purpose, so the text takes on the look of your website. Use [Word to PDF](/docx-to-pdf) if the look matters.'],
+      ['How is this different from “Save as Web Page” in Word?', 'Word tries to copy the look of the page, so it writes a lot of extra code around the text. Here you get only the text and its structure.'],
+      ['My file ends in .doc', 'That is the format from before 2007. Open it in Word, Google Docs or LibreOffice and save it as DOCX first.'],
+      ['Are comments and tracked changes included?', 'Comments are left out. Inserted text is taken over and deleted text is not, as if you had accepted all changes. If you want something else, decide on the changes in Word first.'],
+    ],
+  },
+
   'merge-pdf': {
     choose: [
       'Use it for an application, a set of invoices, or chapters that came as separate files.',

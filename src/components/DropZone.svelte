@@ -5,6 +5,7 @@
   import { session } from '../lib/session.svelte.ts';
   import FormatTag from './FormatTag.svelte';
   import Icon from './Icon.svelte';
+  import Perks from './Perks.svelte';
 
   let { pair, hub, dragging, choose }: { pair: Pair | null; hub: Hub | null; dragging: boolean; choose: () => void } = $props();
 
@@ -40,6 +41,7 @@
     <button class="btn ink" onclick={(e) => { e.stopPropagation(); choose(); }}>Choose files</button>
     <span class="mouse">or paste with {paste}</span>
   </div>
+  <div class="perks"><Perks /></div>
 </div>
 
 <style>
@@ -50,7 +52,7 @@
   }
   .slab:hover { box-shadow: inset 0 0 0 0.6rem var(--go), inset 0 0 0 calc(0.6rem + 2px) #17201d; }
   .slab.dragging { background: #17201d; color: var(--go); }
-  .slab.dragging .actions, .slab.dragging .next { visibility: hidden; }
+  .slab.dragging :is(.actions, .next, .perks) { visibility: hidden; }
   h1 { font-size: clamp(2rem, 6.2vw, 4rem); font-weight: 780; letter-spacing: -0.025em; max-width: 15ch; }
   h1.paired { font-size: clamp(1.6rem, 4.2vw, 2.75rem); max-width: 20ch; }
   .route { display: flex; align-items: center; gap: var(--s3); }

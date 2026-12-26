@@ -49,7 +49,9 @@ export function searchPairs(query: string): Pair[] {
 
 /** People search for "PDF to Word", not for "PDF to DOCX". */
 export const spoken = (id: string) => ({ docx: 'Word (DOCX)', xlsx: 'Excel (XLSX)' })[id] ?? FORMATS[id].label;
-export const pairTitle = ({ from, to }: Pair) => `${spoken(from)} to ${spoken(to)} converter: free, no upload`;
+/** Where people have learned to expect a watermark. */
+export const marked = (to: string) => FORMATS[to].kind === 'video' || ['pdf', 'gif'].includes(to);
+export const pairTitle = ({ from, to }: Pair) => `${spoken(from)} to ${spoken(to)} converter: free, ${marked(to) ? 'no watermark, ' : ''}no upload`;
 
 /** What people should know before they press Convert. */
 export function pairAdvice(from: string, to: string): string | null {

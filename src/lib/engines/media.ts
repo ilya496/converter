@@ -6,6 +6,12 @@ import * as coreWasm from '@ffmpeg/core/wasm?packed';
 import { FORMATS } from '../formats.ts';
 import { aborted, ConvertError, isAbort, type Ctx, type Output, type Settings, type Source } from '../types.ts';
 
+/** The result does not fit into the memory a browser tab may use. The other engine would only find that out after hours. */
+export function checkRoom(e: unknown) {
+  if (e instanceof Error && /exceeded maximum size/.test(e.message)) throw new ConvertError('The result would be larger than 4 GB, which is more than a browser can hold.', 'Pick a lower resolution or a smaller quality, then try again.');
+  if (e instanceof RangeError && /allocat|out of memory/i.test(e.message)) throw NO_ROOM();
+}
+const NO_ROOM = () => new ConvertError('The browser ran out of room for this file.', 'Pick a lower resolution or a shorter length, or close other tabs, then try again.');
 const NO_SOUND = () => new ConvertError('This video has no sound, so there is no audio to save.');
 
 export async function convertMedia(src: Source, target: string, settings: Settings, ctx: Ctx): Promise<Output> {
@@ -17,12 +23,21 @@ export async function convertMedia(src: Source, target: string, settings: Settin
       blob = await native(src, target, settings, ctx);
     } catch (e) {
       if (isAbort(e) || e instanceof ConvertError) throw e;
+      checkRoom(e);
       console.warn('Browser codecs failed, switching to ffmpeg', e);
     }
   }
   if (ctx.signal.aborted) throw aborted();
-  blob ??= await viaFfmpeg(src, target, settings, ctx);
-  return { files: [{ name, blob }], notes: [] };
+  if (src.format === 'flv' && ['mp4', 'mov', 'mkv'].includes(target)) blob = await copyFlv(src, target, settings, ctx);
+  const notes: string[] = [];
+  blob ??= await viaFfmpeg(src, target, settings, { ...ctx, notes });
+  return { files: [{ name, blob }], notes };
+}
+
+/** Browsers refuse more than 2 GB in one piece, but take it in several. */
+export function blobOf(data: ArrayBuffer | Uint8Array<ArrayBuffer>, target: string): Blob {
+  const all = data instanceof Uint8Array ? data : new Uint8Array(data), step = 2 ** 28;
+  return new Blob(Array.from({ length: Math.ceil(all.length / step) }, (_, i) => all.subarray(i * step, (i + 1) * step)), { type: FORMATS[target].mime });
 }
 
 // ---------- the browser's own codecs: fast, often on the graphics card ----------
@@ -98,7 +113,7 @@ async function native(src: Source, target: string, s: Settings, ctx: Ctx): Promi
     await conversion.execute();
     if (ctx.signal.aborted) throw aborted();
     const buffer = (conversion.output.target as InstanceType<typeof mb.BufferTarget>).buffer;
-    return buffer?.byteLength ? new Blob([buffer], { type: FORMATS[target].mime }) : null;
+    return buffer?.byteLength ? blobOf(buffer, target) : null;
   } catch (e) {
     throw ctx.signal.aborted ? aborted() : e;
   } finally {
@@ -114,6 +129,28 @@ export async function fillIn(target: string) {
 }
 
 // ---------- ffmpeg compiled to WebAssembly: slower, but reads nearly everything ----------
+
+/** Later Flash videos hold H.264, which fits into newer files as it is. Null when it has to be converted. */
+async function copyFlv(src: Source, target: string, s: Settings, ctx: Ctx): Promise<Blob | null> {
+  if ((s.vquality ?? 'original') !== 'original' || Number(s.height ?? 0)) return null;
+  const b = new Uint8Array(await src.file.slice(0, 1_000_000).arrayBuffer()), v = new DataView(b.buffer);
+  let video = -1, sound = -1;
+  // Each piece starts with its kind, its length and its time. The first byte after that names the codec.
+  for (let at = 13; at + 12 <= b.length && (video < 0 || sound < 0); at += 15 + (v.getUint32(at) & 0xffffff)) {
+    if (b[at] === 9 && video < 0) video = b[at + 11] & 15;
+    if (b[at] === 8 && sound < 0) sound = b[at + 11] >> 4;
+  }
+  if (video !== 7) return null;
+  try {
+    return await viaFfmpeg(src, target, s, ctx, { before: [], length: 0, after: [
+      '-map', '0:v:0', ...(s.mute ? ['-an'] : ['-map', '0:a:0?']), '-c:v', 'copy', ...(sound === 10 ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '160k']), ...(target === 'mkv' ? [] : ['-movflags', '+faststart'])] });
+  } catch (e) {
+    // A result that is too large stays too large.
+    if (!(e instanceof ConvertError && e.message.includes('could not be converted'))) throw e;
+    console.warn('The picture could not be copied, so it is converted', e);
+    return null;
+  }
+}
 
 type FF = import('@ffmpeg/ffmpeg').FFmpeg;
 let engine: FF | null = null;
@@ -196,9 +233,12 @@ async function getEngine(ctx: Ctx): Promise<FF> {
   return (engine = ff);
 }
 
+/** DVDs, camcorders and TV recordings store each picture as two halves, one line of each in turns. Without this, moving things get striped edges. */
+export const WHOLE = 'bwdif=0:-1:1';
+
 export function ffmpegArgs(target: string, s: Settings, from: string): string[] {
-  const h = Number(s.height ?? 0);
-  const even = h ? `scale=-2:'trunc(min(${h},ih)/2)*2'` : 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+  const h = Number(s.height ?? 0), dvd = s.height === 'dvd';
+  const even = `${WHOLE},${dvd ? "scale='trunc(iw*sar/2)*2':ih,scale='min(720,iw)':'min(480,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1" : h ? `scale=-2:'trunc(min(${h},ih)/2)*2'` : 'scale=trunc(iw/2)*2:trunc(ih/2)*2'}`;
   const step = s.vquality === 'low' ? 2 : s.vquality === 'medium' ? 1 : 0;
   const maps = ['-map', '0:v:0', ...(s.mute || from === 'gif' ? ['-an'] : ['-map', '0:a:0?'])];
   const audio = ['-vn', '-map', '0:a:0'];
@@ -209,9 +249,9 @@ export function ffmpegArgs(target: string, s: Settings, from: string): string[] 
     case 'webm':
       return [...maps, '-c:v', 'libvpx', '-deadline', 'realtime', '-cpu-used', '5', '-crf', ['8', '18', '30'][step], '-b:v', ['4M', '1500k', '700k'][step], '-pix_fmt', 'yuv420p', '-vf', even, '-c:a', 'libvorbis', '-q:a', '5'];
     case 'avi':
-      return [...maps, '-c:v', 'mpeg4', '-vtag', 'xvid', '-q:v', ['3', '6', '10'][step], '-vf', even, '-c:a', 'libmp3lame', '-b:a', '192k'];
+      return [...maps, '-c:v', 'mpeg4', '-vtag', 'xvid', '-q:v', ['3', '6', '10'][step], '-vf', even, ...(dvd ? ['-fpsmax', '30', '-maxrate', '4000k', '-bufsize', '3000k'] : []), '-c:a', 'libmp3lame', '-b:a', '192k', ...(dvd ? ['-ar', '48000', '-ac', '2'] : [])];
     case 'gif':
-      return ['-an', '-filter_complex', `[0:v:0]fps=${s.fps},scale='min(${s.width},iw)':-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4`, '-loop', '0'];
+      return ['-an', '-filter_complex', `[0:v:0]${WHOLE},fps=${s.fps},scale='min(${s.width},iw)':-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4`, '-loop', '0'];
     case 'webp': return ['-an', '-c:v', 'libwebp_anim', '-q:v', '75', '-loop', '0'];
     case 'mp3': return [...audio, '-c:a', 'libmp3lame', ...rate];
     case 'm4a': return [...audio, '-c:a', 'aac', ...rate, '-movflags', '+faststart'];
@@ -223,6 +263,9 @@ export function ffmpegArgs(target: string, s: Settings, from: string): string[] 
   throw new Error(`No ffmpeg settings for ${target}`);
 }
 
+/** Browsers cannot take more than 2 GB from the engine. Past this size it stops, instead of working for hours in vain. */
+const MOST = 2_100_000_000;
+
 const seconds = (t: string) => t.split(':').reduce((n, x) => n * 60 + Number(x), 0);
 
 /** Other arguments than the usual ones for a format: what comes before the input, what comes after, and the length of the result. */
@@ -233,11 +276,14 @@ export async function viaFfmpeg(src: Source, target: string, s: Settings, ctx: C
   const stop = () => { ff.terminate(); engine = null; };
   ctx.signal.addEventListener('abort', stop);
   const log: string[] = [];
-  let duration = 0;
+  let duration = 0, locked = false, gaps = false;
   const clip = custom?.length ?? Number(s.length ?? 0);
   const onLog = ({ message }: { message: string }) => {
     log.push(message);
     if (log.length > 60) log.shift();
+    if (message.includes('DRM protected stream')) locked = true;
+    // Speech in WMA files can switch to an encoding that ffmpeg does not know. It leaves those parts out without failing.
+    if (/ is not implemented\. Update your FFmpeg/.test(message)) gaps = true;
     const d = /Duration: (\d+:\d+:[\d.]+)/.exec(message);
     if (d) duration = seconds(d[1]);
   };
@@ -256,8 +302,9 @@ export async function viaFfmpeg(src: Source, target: string, s: Settings, ctx: C
     ctx.report('Converting');
     await ff.createDir('/in');
     await ff.mount('WORKERFS' as never, { blobs: [{ name: input, data: src.file }] }, '/in');
-    const code = await ff.exec(['-hide_banner', '-y', ...(custom?.before ?? []), '-i', `/in/${input}`, ...(clip ? ['-t', String(clip)] : []), ...(custom?.after ?? ffmpegArgs(target, s, src.format)), output]);
+    const code = await ff.exec(['-hide_banner', '-y', ...(custom?.before ?? []), '-i', `/in/${input}`, ...(clip ? ['-t', String(clip)] : []), ...(custom?.after ?? ffmpegArgs(target, s, src.format)), '-fs', String(MOST), output]);
     const text = log.join('\n');
+    if (locked) throw new ConvertError(`This ${FORMATS[src.format].label} file is copy protected.`, 'Files with DRM only play in the program of the store that sold them, so nothing else can convert them.');
     if (code !== 0) {
       console.warn(text);
       if (/matches no streams/.test(text)) throw NO_SOUND();
@@ -265,14 +312,16 @@ export async function viaFfmpeg(src: Source, target: string, s: Settings, ctx: C
     }
     ctx.report('Saving', 1);
     const data = (await ff.readFile(output)) as Uint8Array<ArrayBuffer>;
+    if (data.length > MOST * 0.995) throw new ConvertError('The result would be larger than 2 GB, which is the most that this kind of conversion can make.', 'Pick a lower resolution or a smaller quality, then try again.');
     if (!data.length) throw new ConvertError('The converted file came out empty.', 'The original may be damaged.');
-    return new Blob([data], { type: FORMATS[target].mime });
+    if (gaps) ctx.notes?.push('Some parts use an encoding that this page cannot read, so they are missing in the result');
+    return blobOf(data, target);
   } catch (e) {
     if (ctx.signal.aborted) throw aborted();
     if (e instanceof ConvertError) throw e;
     healthy = false;
     console.warn(e);
-    throw new ConvertError('The browser ran out of room for this file.', 'Pick a lower resolution or a shorter length, or close other tabs, then try again.');
+    throw NO_ROOM();
   } finally {
     ctx.signal.removeEventListener('abort', stop);
     ff.off('log', onLog);

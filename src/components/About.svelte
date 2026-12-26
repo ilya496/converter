@@ -19,7 +19,7 @@
   <p>One tool works differently. The <a href="/url-shortener">link shortener</a> has to store your links on a server, or they would not open for anybody else. The <a href="/privacy">privacy page</a> explains what is stored.</p>
 
   <h2>What it costs</h2>
-  <p>Nothing. There is no account and no cap on the number or size of files. Very large ones depend on how much memory your device has. {adsLive ? 'Ads pay for the site.' : 'There are no ads yet. Later, ads are meant to pay for the site.'} They never get your files or their names.</p>
+  <p>Nothing. There are no watermarks, no accounts and no cap on the number of files. A finished video can have up to 4 GB, or 2 GB for older formats such as AVI, because browsers cannot hold more. {adsLive ? 'Ads pay for the site.' : 'There are no ads yet. Later, ads are meant to pay for the site.'} They never get your files or their names.</p>
 
   <h2>Who makes it</h2>
   <p>{#if SITE.owner}{SITE.name} is run by {SITE.owner}.{' '}{/if}The code is <a href={SITE.repo}>open on GitHub</a> under the MIT license, so anyone can read how it works.</p>

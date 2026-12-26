@@ -1,8 +1,10 @@
 /** Checks what is inside the results, and what people see along the way. */
 import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { SITE } from '../src/lib/site.ts';
-import { add, convertAndSave, identify, pdfText, pick, probe, text, unzip } from './helpers.ts';
+import { add, convertAndSave, fixture, identify, OUT, pdfText, pick, probe, text, unzip } from './helpers.ts';
 
 test.beforeEach(({ page }) => page.goto('/').then(() => {}));
 
@@ -159,6 +161,80 @@ test('video settings: smaller resolution and no sound', async ({ page }) => {
   expect(p.streams.map((s) => s.codec_type)).toEqual(['video']);
 });
 
+const ffmpeg = (...args: string[]) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { encoding: 'utf8' });
+
+test('old recordings lose their stripes, and progressive ones are left alone', async ({ page }) => {
+  // A bar that moves fast. Interlaced, its edge is in two places at once, on every other line.
+  const from = join(OUT, 'b-stripes.mpg');
+  ffmpeg('-f', 'lavfi', '-i', 'color=black:s=640x480:r=50,drawbox=x=0:y=0:w=iw:h=ih:c=black:t=fill[a];color=white:s=80x480:r=50[b];[a][b]overlay=x=t*300:y=0', '-t', '1.5', '-vf', 'interlace=scan=tff:lowpass=0', '-c:v', 'mpeg2video', '-q:v', '2', '-flags', '+ilme+ildct', from);
+  const stripes = (path: string) => {
+    const raw = execFileSync('ffmpeg', ['-v', 'error', '-ss', '0.6', '-i', path, '-frames:v', '1', '-vf', 'scale=640:480', '-f', 'rawvideo', '-pix_fmt', 'gray', '-']);
+    let n = 0;
+    for (let y = 100; y < 380; y++) for (let x = 0; x < 640; x++) if (Math.abs(raw[y * 640 + x] - raw[(y + 1) * 640 + x]) > 100) n++;
+    return n;
+  };
+  expect(stripes(from)).toBeGreaterThan(1000);
+  await add(page, from);
+  for (const to of ['mp4', 'avi']) expect(stripes(await convertAndSave(page, to, 'b-stripes')), to).toBeLessThan(60);
+});
+
+test('AVI for old DVD players fits their screen', async ({ page }) => {
+  const from = join(OUT, 'b-wide.mkv');
+  ffmpeg('-f', 'lavfi', '-i', 'testsrc2=s=1920x1080:r=50', '-t', '1', '-c:v', 'libx264', '-preset', 'ultrafast', from);
+  await add(page, from);
+  await pick(page, 'mp4');
+  await expect(page.getByLabel('Resolution').locator('option')).toHaveCount(4);
+  await pick(page, 'avi');
+  await page.getByLabel('Resolution').selectOption('dvd');
+  const [v] = probe(await convertAndSave(page, 'avi', 'b-dvd')).streams as unknown as { width: number; height: number; r_frame_rate: string; codec_tag_string: string }[];
+  expect([v.width, v.height, v.codec_tag_string]).toEqual([720, 406, 'xvid']);
+  expect(Number(v.r_frame_rate.split('/')[0]) / Number(v.r_frame_rate.split('/')[1])).toBeLessThanOrEqual(30);
+});
+
+test('H.264 inside a Flash video is copied', async ({ page }) => {
+  const from = join(OUT, 'b-late.flv');
+  ffmpeg('-i', fixture('clip.mp4'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', from);
+  const pictures = (path: string) => ffmpeg('-i', path, '-map', '0:v', '-f', 'framemd5', '-').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split(',').pop());
+  await add(page, from);
+  for (const to of ['mp4', 'mkv']) expect(pictures(await convertAndSave(page, to, 'b-late')), to).toEqual(pictures(from));
+  await page.getByLabel('Remove sound').check();
+  expect(probe(await convertAndSave(page, 'mkv', 'b-late-mute')).streams.map((s) => s.codec_name)).toEqual(['h264']);
+});
+
+test('copy protected music is called by its name', async ({ page }) => {
+  // The note about encryption that stores put into the header of their files.
+  const wma = readFileSync(fixture('tone.wma')), size = Number(wma.readBigUInt64LE(16));
+  const note = Buffer.alloc(24 + 16);
+  Buffer.from('fbb3112223bdd211b4b700a0c955fc6e', 'hex').copy(note);
+  note.writeBigUInt64LE(BigInt(note.length), 16);
+  const head = Buffer.concat([wma.subarray(0, size), note]);
+  head.writeBigUInt64LE(BigInt(head.length), 16);
+  head.writeUInt32LE(wma.readUInt32LE(24) + 1, 24);
+  const from = join(OUT, 'b-locked.wma');
+  writeFileSync(from, Buffer.concat([head, wma.subarray(size)]));
+  await add(page, from);
+  await pick(page, 'mp3');
+  await page.getByTestId('convert-audio').click();
+  await expect(page.locator('.job.error', { hasText: 'This WMA file is copy protected.' })).toBeVisible({ timeout: 30_000 });
+});
+
+test('every page of a TIFF scan goes into the PDF, in its real size', async ({ page }) => {
+  const from = join(OUT, 'b-scan.tif');
+  const sheet = (n: string, more: string[] = []) => ['(', '-size', '850x1100', 'xc:white', '-fill', 'black', '-draw', `rectangle 100,100 300,${n}00`, ...more, ')'];
+  // Two black and white pages and a color one, as a scanner with 100 dots per inch would save them.
+  execFileSync('magick', [...sheet('2', ['-monochrome']), ...sheet('5', ['-monochrome']), ...sheet('8', ['-fill', 'red', '-draw', 'rectangle 500,500 700,700']), '-units', 'PixelsPerInch', '-density', '100', '-compress', 'LZW', from]);
+  await add(page, from);
+  const out = await convertAndSave(page, 'pdf', 'b-scan');
+  expect(execFileSync('pdfinfo', [out], { encoding: 'utf8' })).toMatch(/Pages:\s+3[\s\S]*Page size:\s+612 x 792 pts/);
+  execFileSync('pdftoppm', ['-r', '100', '-png', out, `${out}-page`]);
+  for (const [i, black, white] of [[1, '150,190', '150,220'], [2, '150,490', '150,520'], [3, '150,790', '150,820']] as const) {
+    expect(color(`${out}-page-${i}.png`, black), `page ${i}`).toEqual([0, 0, 0]);
+    expect(color(`${out}-page-${i}.png`, white), `page ${i}`).toEqual([255, 255, 255]);
+  }
+  expect(color(`${out}-page-3.png`, '600,600')).toEqual([255, 0, 0]);
+  expect(execFileSync('pdfimages', ['-list', out], { encoding: 'utf8' }).split('\n')[2]).toMatch(/gray\s+1\s+1\s/);
+});
+
 test('cancel stops work, and the file can be converted again', async ({ page }) => {
   await page.route('**/ffmpeg*.bin', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
   await add(page, 'clip.avi', 'clip.wmv');
@@ -189,6 +265,14 @@ test('converter pages preselect the format, and links keep added files', async (
   await expect(page.getByRole('button', { name: 'Convert 1 image to WebP' })).toBeVisible();
   await page.getByRole('link', { name: SITE.name, exact: true }).click();
   await expect(page.getByText('photo.png')).toBeVisible();
+});
+
+test('every start page says that there is no watermark', async ({ page }) => {
+  for (const path of ['/', '/mkv-to-avi', '/pdf-converter', '/sign-pdf']) {
+    await page.goto(path);
+    await expect(page.getByRole('main').getByText('No watermarks', { exact: true }), path).toBeVisible();
+  }
+  await expect(page.goto('/mkv-to-avi').then(() => page.title())).resolves.toBe('MKV to AVI converter: free, no watermark, no upload');
 });
 
 test('search finds conversions', async ({ page }) => {

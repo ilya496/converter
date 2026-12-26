@@ -8,6 +8,40 @@ export type Canvas = OffscreenCanvas;
 
 export const MAX_SIDE = 16384;
 
+type Page = { image: ImageBitmap; /** Dots per inch, across and down. */ dpi?: [number, number] };
+
+/** Opens a TIFF. Some programs store small previews next to the pages, which do not count. */
+async function openTiff(file: File): Promise<(() => Promise<Page>)[]> {
+  const UTIF = (await import('utif2')).default;
+  const buf = await file.arrayBuffer();
+  const all = UTIF.decode(buf).filter((p) => p.t256);
+  /** Resolutions are stored as fractions. */
+  const tag = (p: (typeof all)[0], id: number) => { const v = (p[`t${id}`] as (number | [number, number])[] | undefined)?.[0] ?? 0; return Array.isArray(v) ? v[0] / v[1] : v; };
+  const real = all.filter((p) => !(tag(p, 254) & 1));
+  return (real.length ? real : all).map((p) => async () => {
+    UTIF.decodeImage(buf, p);
+    const { width, height } = p;
+    const data = new ImageData(new Uint8ClampedArray(UTIF.toRGBA8(p)), width, height);
+    delete (p as Partial<typeof p>).data;
+    const unit = tag(p, 296) === 3 ? 2.54 : 1, dpi: [number, number] = [tag(p, 282) * unit, tag(p, 283) * unit];
+    const image = await createImageBitmap(data);
+    const quarter = { 3: 2, 6: 1, 8: 3 }[tag(p, 274)];
+    if (!quarter) return { image, dpi };
+    // The page was scanned or photographed sideways, and the file says how to hold it.
+    const side = quarter % 2 === 1, canvas = new OffscreenCanvas(side ? height : width, side ? width : height), c = canvas.getContext('2d')!;
+    c.translate(canvas.width / 2, canvas.height / 2);
+    c.rotate((quarter * Math.PI) / 2);
+    c.drawImage(image, -width / 2, -height / 2);
+    image.close();
+    return { image: canvas.transferToImageBitmap(), dpi: side ? [dpi[1], dpi[0]] : dpi };
+  });
+}
+
+const broken = (format: string) => new ConvertError(
+  `This ${FORMATS[format].label} image could not be opened.`,
+  'It may be damaged or only partly downloaded. Try exporting or downloading it again.',
+);
+
 export async function decode({ file, bitmap, format }: Input): Promise<{ image: ImageBitmap; notes: string[] }> {
   if (bitmap) return { image: bitmap, notes: [] };
   try {
@@ -21,24 +55,16 @@ export async function decode({ file, bitmap, format }: Input): Promise<{ image: 
       return { image: await createImageBitmap(raw), notes: [] };
     }
     if (format === 'tiff') {
-      const UTIF = (await import('utif2')).default;
-      const buf = await file.arrayBuffer();
-      const pages = UTIF.decode(buf);
-      UTIF.decodeImage(buf, pages[0]);
-      const { width, height } = pages[0];
-      const rgba = new Uint8ClampedArray(UTIF.toRGBA8(pages[0]));
+      const pages = await openTiff(file);
       return {
-        image: await createImageBitmap(new ImageData(rgba, width, height)),
+        image: (await pages[0]()).image,
         notes: pages.length > 1 ? [`Only the first of ${pages.length} pages was converted`] : [],
       };
     }
     return { image: await createImageBitmap(file), notes: [] };
   } catch (e) {
     console.warn(e);
-    throw new ConvertError(
-      `This ${FORMATS[format].label} image could not be opened.`,
-      'It may be damaged or only partly downloaded. Try exporting or downloading it again.',
-    );
+    throw broken(format);
   }
 }
 
@@ -205,13 +231,72 @@ function uprightJpeg(b: Uint8Array): boolean {
   return !s.includes('Exif\0\0');
 }
 
+/** Black and white scans need one bit for each dot, which keeps the PDF about as small as the scan was. Null for other pictures. */
+function twoColors(canvas: Canvas): Uint8Array | null {
+  const { data, width, height } = pixels(canvas);
+  const dots = new Uint32Array(data.buffer), row = Math.ceil(width / 8), out = new Uint8Array(row * height);
+  for (let y = 0, i = 0; y < height; y++)
+    for (let x = 0; x < width; x++, i++) {
+      if (dots[i] === 0xffffffff) out[y * row + (x >> 3)] |= 128 >> (x & 7);
+      else if (dots[i] !== 0xff000000) return null;
+    }
+  return out;
+}
+
 export async function imagesToPdf(p: Extract<Payload, { op: 'imagesToPdf' }>, report: Report): Promise<WorkerResult> {
-  const { PDFDocument } = await import('@cantoo/pdf-lib');
+  const { concatTransformationMatrix, drawObject, PDFDocument, popGraphicsState, pushGraphicsState } = await import('@cantoo/pdf-lib');
   const pdf = await PDFDocument.create();
+  type Img = Awaited<ReturnType<typeof pdf.embedPng>>;
+  type Bits = { width: number; height: number; stream: ReturnType<typeof pdf.context.flateStream> };
   const notes: string[] = [];
   const paper = PAPER[String(p.settings.paper)];
+  /** Images are 96 px per inch on screen; PDF points are 72 per inch. */
+  const add = (img: Img | Bits, w = img.width * 0.75, h = img.height * 0.75) => {
+    let pw = w, ph = h;
+    if (paper) {
+      [pw, ph] = w > h ? [paper[1], paper[0]] : paper;
+      const margin = 28;
+      const s = Math.min((pw - margin * 2) / w, (ph - margin * 2) / h, 1);
+      w *= s; h *= s;
+    }
+    const page = pdf.addPage([pw, ph]), x = (pw - w) / 2, y = (ph - h) / 2;
+    if (!('stream' in img)) return page.drawImage(img, { x, y, width: w, height: h });
+    const name = page.node.newXObject('Image', pdf.context.register(img.stream));
+    page.pushOperators(pushGraphicsState(), concatTransformationMatrix(w, 0, 0, h, x, y), drawObject(name), popGraphicsState());
+  };
+  /** Every page of a scan, in the size of the paper that was scanned. */
+  const addTiff = async (input: Input, at: number) => {
+    const pages = await openTiff(input.file);
+    if (!pages.length) throw broken('tiff');
+    for (const [i, open] of pages.entries()) {
+      if (pages.length > 1) report(`Adding page ${i + 1} of ${pages.length}`, (at + i / pages.length) / p.files.length);
+      const { image, dpi = [0, 0] } = await open();
+      const canvas = draw(image, 0, false);
+      image.close();
+      const { width, height } = canvas, bits = twoColors(canvas);
+      let img: Img | Bits;
+      if (bits) img = { width, height, stream: pdf.context.flateStream(bits, { Type: 'XObject', Subtype: 'Image', Width: width, Height: height, ColorSpace: 'DeviceGray', BitsPerComponent: 1 }) };
+      else {
+        const png = await canvas.convertToBlob({ type: 'image/png' });
+        // Photos and noisy color scans would take many megabytes for each page.
+        const photo = png.size > width * height && !hasTransparency(canvas);
+        const bytes = await (photo ? await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.92 }) : png).arrayBuffer();
+        img = photo ? await pdf.embedJpg(bytes) : await pdf.embedPng(bytes);
+      }
+      const known = dpi.every((d) => d >= 96 && d <= 4800);
+      add(img, ...(known ? [(width / dpi[0]) * 72, (height / dpi[1]) * 72] : []));
+    }
+  };
   for (const [i, input] of p.files.entries()) {
     report(p.files.length > 1 ? `Adding image ${i + 1} of ${p.files.length}` : 'Creating PDF', p.files.length > 1 ? i / p.files.length : null);
+    if (input.format === 'tiff') {
+      try { await addTiff(input, i); } catch (e) {
+        if (e instanceof ConvertError) throw e;
+        console.warn(e);
+        throw broken('tiff');
+      }
+      continue;
+    }
     let img;
     const raw = input.format === 'jpg' ? new Uint8Array(await input.file.arrayBuffer()) : null;
     if (raw && uprightJpeg(raw)) img = await pdf.embedJpg(raw).catch(() => null);
@@ -225,17 +310,7 @@ export async function imagesToPdf(p: Extract<Payload, { op: 'imagesToPdf' }>, re
       const bytes = await blob.arrayBuffer();
       img = lossy ? await pdf.embedJpg(bytes) : await pdf.embedPng(bytes);
     }
-    // Images are 96 px per inch on screen; PDF points are 72 per inch.
-    let w = img.width * 0.75, h = img.height * 0.75;
-    if (paper) {
-      const [pw, ph] = w > h ? [paper[1], paper[0]] : paper;
-      const margin = 28;
-      const s = Math.min((pw - margin * 2) / w, (ph - margin * 2) / h, 1);
-      w *= s; h *= s;
-      pdf.addPage([pw, ph]).drawImage(img, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
-    } else {
-      pdf.addPage([w, h]).drawImage(img, { x: 0, y: 0, width: w, height: h });
-    }
+    add(img);
   }
   report('Saving PDF');
   const bytes = (await pdf.save()) as Uint8Array<ArrayBuffer>;

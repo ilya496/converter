@@ -10,25 +10,25 @@ export interface ToolHelp {
 
 export const HELP: Record<string, ToolHelp> = {
   'merge-pdf': {
-    description: 'Merge PDF files and pictures into one PDF, in the order you like. Free, without an account, and your files never leave your device.',
+    description: 'Merge PDF files and pictures into one PDF, in the order you like. Free, no watermark, no account, and your files never leave your device.',
     steps: ['Drop your PDFs on the yellow area, or press Choose files. Pictures work too, and each one becomes a page.', 'Drag the files into order, or sort them by name. Switch to “Every page” to move, turn or remove single pages.', 'Press Save, and you get one PDF.'],
     facts: ['Pages are copied as they are. Text stays selectable and pictures keep their quality.', 'Links inside the pages keep working. The new PDF has a bookmark for each file, so it is easy to find your way around.', 'Files locked with a password can be added if you know the password. The merged file has none.'],
     problems: [['The merged file is large', 'It is as large as its parts together. Run it through [Compress PDF](/compress-pdf) afterwards.'], ['A page is sideways', 'Switch to “Every page” and press the turn button on that page.'], ['A file asks for a password', 'Type the password that opens it. It is only used on your device.']],
   },
   'split-pdf': {
-    description: 'Split a PDF, save only the pages you need, or remove, turn and reorder pages. Free, and your file never leaves your device.',
+    description: 'Split a PDF, save only the pages you need, or remove, turn and reorder pages. Free, no watermark, and your file never leaves your device.',
     steps: ['Drop your PDF on the yellow area. You see all of its pages.', 'Pick pages to keep, click between pages to cut the file apart, or drag pages into a new order.', 'Press Save. Several parts download together as one ZIP file.'],
     facts: ['Pages are copied as they are, so nothing gets blurry.', 'You can type page numbers such as 1-3, 8 instead of clicking.', 'The original file on your device is never changed.'],
     problems: [['I want to delete a few pages', 'Click them, choose “Remove picked”, and save. Everything else stays.'], ['I need one file for each page', 'Choose “Cut apart”, then “Every page”. If the PDF has bookmarks, “At chapters” makes one file for each chapter.'], ['A part is almost as large as the whole file', 'Some PDFs share fonts and pictures between all pages, and each part needs its own copy. [Compress PDF](/compress-pdf) can help.']],
   },
   'compress-pdf': {
-    description: 'Make PDF files smaller for email and upload forms. Text stays sharp, and your files never leave your device. Free, no account.',
+    description: 'Make PDF files smaller for email and upload forms. Text stays sharp, and your files never leave your device. Free, no watermark.',
     steps: ['Drop your PDFs on the yellow area. They are compressed right away.', 'Compare before and after, and pick a stronger or lighter level if you like.', 'Press Download.'],
     facts: ['Pictures inside the PDF are saved again with less detail. Text, links and drawings are not touched.', 'Scans and files full of photos shrink the most. A PDF with only text is small already, and the page tells you so.', 'If the result is not smaller, you keep the original.'],
     problems: [['It hardly got smaller', 'The file probably holds text and drawings, not pictures. [Splitting it](/split-pdf) may help you more.'], ['Pictures look blurry', 'Pick “Sharper”, which keeps enough detail for printing.'], ['A form only accepts 2 MB', 'Each level shows the size you get. Try “Smallest”. If that is not enough, [send fewer pages](/split-pdf).']],
   },
   'sign-pdf': {
-    description: 'Sign a PDF by drawing, typing or adding a photo of your signature. Add text and dates too. Free, and the document never leaves your device.',
+    description: 'Sign a PDF by drawing, typing or adding a photo of your signature. Add text and dates too. Free, no watermark, and the document never leaves your device.',
     steps: ['Drop your PDF on the yellow area.', 'Press Signature and draw it with your mouse or finger. You can also type it or use a photo.', 'Drag it into place, pull the corner to resize it, and press Save.'],
     facts: ['The signature becomes part of the page and shows in every PDF reader.', 'Your signature is forgotten when you close the page. If you tick “Remember it in this browser”, it stays on this device until you remove it.', 'This is a picture of a signature, like signing on paper and scanning it. Some contracts require a certified digital signature, which this is not.'],
     problems: [['My signature looks shaky', 'Draw it on a phone or tablet, or choose Type. A photo of your signature on white paper works too.'], ['I need to fill in a form', 'If the PDF has fields, they are marked blue: click one and type, and Tab goes to the next. Otherwise press Text and put your answers where they belong.'], ['Every page needs my initials', 'Place them once and press “On every page”.'], ['The other side did not accept it', 'They may need a certified signature from a trust service. Ask them which one they use.']],
@@ -40,25 +40,25 @@ export const HELP: Record<string, ToolHelp> = {
     problems: [['There are many mistakes', 'Check the language first. Then use a sharper picture: straight, well lit and close up.'], ['Columns are mixed up', 'Drag across one column in the picture and copy it, then the next one.'], ['The photo is sideways', 'Press “Turn the picture” until the text is upright. It is read again right away.'], ['My PDF already has text', 'Then [PDF to Word](/pdf-to-docx) is faster and makes no reading mistakes.']],
   },
   'compress-image': {
-    description: 'Compress JPG, PNG, WebP and HEIC pictures by quality or to an exact size such as 200\u00a0KB. Free, and your files never leave your device.',
+    description: 'Compress JPG, PNG, WebP and HEIC pictures by quality or to an exact size such as 200\u00a0KB. Free, no watermark, and your files never leave your device.',
     steps: ['Drop your pictures on the yellow area. They are compressed right away.', 'Drag the line to compare. Move the quality slider, or choose the largest size a file may have.', 'Press Download. Several pictures come as one ZIP file.'],
     facts: ['JPG and WebP files get smaller by dropping detail that is hard to see.', 'PNG files keep their size in pixels and their transparency, but use fewer colors. That is hard to notice in screenshots and logos.', 'The place, date and camera details inside a photo are left out, which is good for privacy.'],
     problems: [['A form wants less than 100 KB', 'Choose “To a size” and type 100. If the quality alone is not enough, the picture is made smaller too, and the page says so.'], ['A PNG photo is still large', 'Pick JPG or WebP as the format. PNG is not made for photos.'], ['The result is larger than the original', 'Then the picture was compressed well already, and you keep the original.']],
   },
   'crop-image': {
-    description: 'Crop pictures to any part, a fixed shape or a circle. Straighten, turn and mirror them too. Free, and your files never leave your device.',
+    description: 'Crop pictures to any part, a fixed shape or a circle. Straighten, turn and mirror them too. Free, no watermark, and your files never leave your device.',
     steps: ['Drop your pictures on the yellow area.', 'Drag across the part you want, or pull the corners. Pick a shape such as 1:1 if you need one.', 'Straighten or turn the picture if you like, then press Download.'],
     facts: ['The part you keep stays as sharp as the original. Nothing is scaled unless you type a size.', 'A circle is saved as a PNG, so its corners are see-through.', 'Add many pictures and use the same area for all of them with one click.'],
     problems: [['I need an exact size in pixels', 'Type the width and height, or open “Exact area” to set the place to the pixel.'], ['The frame gets smaller when I straighten', 'It has to stay on the picture, so that no empty corners appear. It grows back when you turn less.'], ['The corners of my circle are white', 'JPG cannot be see-through. Save as PNG or WebP.']],
   },
   'resize-image': {
-    description: 'Resize pictures to exact pixels, by percent, or to sizes for Instagram, YouTube and more. Free, and your files never leave your device.',
+    description: 'Resize pictures to exact pixels, by percent, or to sizes for Instagram, YouTube and more. Free, no watermark, and your files never leave your device.',
     steps: ['Drop your pictures on the yellow area.', 'Type a width or height, pick a percentage, or choose a ready-made size.', 'If the shape is different, move the frame to choose what stays. Then press Download.'],
     facts: ['Width and height stay linked, so nothing gets stretched unless you want it to.', 'Making a picture larger does not add detail, so it can look soft.', 'All pictures you add get the same size. You can set what stays visible for each one.'],
     problems: [['My picture gets cut off', 'Choose “Borders”. The whole picture stays, and the empty space is filled with a color or a blurred copy.'], ['The file is still too large', 'Use [Compress image](/compress-image), where you can set a limit in KB.'], ['It looks blurry', 'The original is probably smaller than the size you chose. The page tells you when that happens.']],
   },
   'remove-background': {
-    description: 'Remove the background from photos of people, animals and products, with clean hair and edges. Free, in full size, without upload.',
+    description: 'Remove the background from photos of people, animals and products, with clean hair and edges. Free, in full size, no watermark, no upload.',
     steps: ['Drop a photo on the yellow area. The background disappears by itself.', 'Keep it transparent, or pick a color, a blur or a photo of your own. Add a shadow, or a white outline like a sticker.', 'Press Download. You get the full size of your photo.'],
     facts: ['It works best with a clear subject that stands out from the background. Hair and fur are fine.', 'The first time, about 45 MB have to download. After that it starts right away and also works offline.', 'Press and hold the picture button to compare with the original. The edges keep getting finer for a moment after the first result.'],
     problems: [['Part of the subject is missing', 'Choose Restore and paint over the missing part. You can zoom in for small places.'], ['Something was left behind', 'Choose Erase and paint over it.'], ['It takes long', 'A graphics card makes it fast, in a current Chrome or Edge. Without one it takes some seconds longer, with the same result.'], ['The background is black after saving', 'The program you opened it in does not show transparency. Pick white as the background and download it again.']],
@@ -82,13 +82,13 @@ export const HELP: Record<string, ToolHelp> = {
     problems: [['I need to hit the exact moment', 'Zoom in with the plus button, or click a handle and use the arrow keys. Each press moves it by a tenth of a second.'], ['The recording is very quiet', 'Move the volume above 100%. The wave shows how loud it gets.'], ['I want the sound of a video', 'Open the video in [Trim video](/trim-video) and save it as MP3.']],
   },
   'rotate-pdf': {
-    description: 'Rotate one page of a PDF or all of them, and save it the right way up for good. Free, and your file never leaves your device.',
+    description: 'Rotate one page of a PDF or all of them, and save it the right way up for good. Free, no watermark, and your file never leaves your device.',
     steps: ['Drop your PDF on the yellow area. You see all of its pages.', 'Click a page to turn it a quarter to the right. Click again to turn it further, or use “Turn all left” and “Turn all right”.', 'Press Save PDF. The pages stay turned in every program.'],
     facts: ['PDF readers often turn a page only on the screen. Here the change is saved in the file.', 'Pages are not converted, so text stays selectable and pictures keep their quality.', 'You can also drag pages into a new order or remove some before you save.'],
     problems: [['Only some pages are sideways', 'Click just those. The small number below each page tells you where you are.'], ['I turned the wrong page', 'Press Undo, or click the page three more times.'], ['The text on a scan is crooked, not sideways', 'This tool turns by quarters. For a single scan, save it as [a picture](/pdf-to-jpg) and straighten it in [Crop image](/crop-image).']],
   },
   'delete-pdf-pages': {
-    description: 'Delete pages from a PDF: click the ones you do not need and save the rest. Free, without an account, and nothing is uploaded.',
+    description: 'Delete pages from a PDF: click the ones you do not need and save the rest. Free, no watermark, no account, and nothing is uploaded.',
     steps: ['Drop your PDF on the yellow area. You see all of its pages.', 'Click the pages to remove, or type their numbers, such as 2, 5-7.', 'Press Save. You get a new PDF without those pages.'],
     facts: ['The original file on your device is not changed, so you can always go back.', 'The pages that stay are copied as they are. Nothing gets blurry.', 'Hold Shift to pick a whole range, or use Odd and Even, for example to remove the empty backs of a scan.'],
     problems: [['I want to keep only a few pages', 'Switch to “Keep picked”, then click the pages you need.'], ['The file is about as large as before', 'Pages often share fonts and pictures that have to stay. [Compress PDF](/compress-pdf) can help.'], ['The PDF asks for a password', 'Type the password that opens it. It is only used on your device, and the new file has none.']],
@@ -107,13 +107,13 @@ export const HELP: Record<string, ToolHelp> = {
   },
 
   'image-converter': {
-    description: 'Convert pictures to JPG, PNG, WebP, AVIF, PDF and more, many at once. Free, and your pictures are never uploaded.',
+    description: 'Convert pictures to JPG, PNG, WebP, AVIF, PDF and more, many at once. Free, no watermark, and your pictures are never uploaded.',
     steps: ['Drop your pictures on the yellow area, or press Choose files. Different formats can be mixed.', 'Pick the new format. You can also change the quality and the size.', 'Press Convert, then Download. Several pictures come as one ZIP file.'],
     facts: ['It opens HEIC, JPG, PNG, WebP, AVIF, SVG, GIF, BMP, TIFF and ICO.', 'JPG suits photos and works everywhere. PNG keeps sharp lines and see-through areas. WebP makes the smallest files for websites.', 'The place, date and camera details inside a photo are not copied, which is good for privacy.'],
     problems: [['I do not know which format to pick', 'Pick JPG for photos and PNG for logos and screenshots. If a website asks for something else, it usually names the format.'], ['The file is still too large', 'Lower the quality, or use [Compress image](/compress-image) to get an exact size in KB.'], ['I need several pictures in one PDF', 'Pick PDF and leave “Put all images in one PDF” on. To mix them with other PDFs, use [Merge PDF](/merge-pdf).']],
   },
   'video-converter': {
-    description: 'Convert MOV, MKV, AVI, WebM and other videos to MP4, GIF or MP3. Free, no watermark, no size limit, and nothing is uploaded.',
+    description: 'Convert MOV, MKV, AVI, WebM and other videos to MP4, GIF or MP3. Free, no watermark, no time limit, and nothing is uploaded.',
     steps: ['Drop your videos on the yellow area, or press Choose files.', 'Pick a format. MP4 plays nearly everywhere, and MP3 saves only the sound.', 'Press Convert, then Download.'],
     facts: ['It opens MP4, MOV, WebM, MKV, AVI, WMV, FLV, MPG and 3GP.', 'If the picture already fits the new format, it is copied instead of converted. That takes seconds and loses nothing.', 'There is no watermark and no waiting for an upload. Long videos depend on how fast your device is.'],
     problems: [['It takes very long', 'Keep the tab open and visible. AVI, WMV and FLV files take longer, because the browser needs an extra engine for them.'], ['The file is too large to send', 'Use [Compress video](/compress-video) and pick the size you need.'], ['I only need a part', 'Cut it out with [Trim video](/trim-video) first.']],
@@ -125,7 +125,7 @@ export const HELP: Record<string, ToolHelp> = {
     problems: [['Which quality should I pick?', '192 kbps sounds good for music. 96 is enough for speech and makes small files.'], ['It does not sound better as WAV or FLAC', 'It cannot. These formats keep the sound as it is now, but what an MP3 has dropped is gone.'], ['I only need a part of it', 'Cut it with [Trim audio](/trim-audio), which also makes ringtones.']],
   },
   'pdf-converter': {
-    description: 'Turn Word, Excel, JPG, HEIC and text files into PDF, or a PDF into Word, JPG or PNG. Free, no account, and nothing is uploaded.',
+    description: 'Turn Word, Excel, JPG, HEIC and text files into PDF, or a PDF into Word, JPG or PNG. Free, no watermark, and nothing is uploaded.',
     steps: ['Drop your files on the yellow area. Pictures, documents and spreadsheets can become a PDF.', 'PDF is already picked. If you added a PDF, choose what it should become, such as JPG or Word.', 'Press the Convert button, then Download.'],
     facts: ['Several pictures go into one PDF, in the order you choose.', 'Word files keep their text, headings, lists, tables and pictures. Fonts and page breaks can differ from Word.', 'Excel sheets become clean tables. Colors and charts are left out.'],
     problems: [['I want to put several PDFs together', 'Use [Merge PDF](/merge-pdf). It takes pictures as well.'], ['The text of my PDF does not come out', 'It is probably a scan, which is only a picture of text. [Image to text](/image-to-text) can read it.'], ['My PDF is too large', 'Make it smaller with [Compress PDF](/compress-pdf).']],
@@ -143,7 +143,7 @@ export const HELP: Record<string, ToolHelp> = {
     problems: [['My MP4 does not play on another device', 'It may hold a newer kind of video. Add it here and convert it to MP4 again, which makes it H.264.'], ['The file is too large', 'Use [Compress video](/compress-video) to fit an email or a chat.'], ['I want only the sound', 'Use the [MP3 converter](/mp3-converter).']],
   },
   'jpg-converter': {
-    description: 'Turn HEIC, PNG, WebP, AVIF, SVG, TIFF or PDF files into JPG, many at once, with the quality you choose. Free, and nothing is uploaded.',
+    description: 'Turn HEIC, PNG, WebP, AVIF, SVG, TIFF or PDF files into JPG, many at once, with the quality you choose. Free, no watermark, and nothing is uploaded.',
     steps: ['Drop your pictures on the yellow area, or press Choose files.', 'JPG is already picked. Move the quality slider if you want a smaller file or a better picture.', 'Press Convert, then Download. Several pictures come as one ZIP file.'],
     facts: ['JPG and JPEG are the same format. Only the name ending is different.', 'Every app, website and printer takes JPG, which makes it the safe choice for photos.', 'JPG cannot be see-through, so transparent areas turn white. Use the [image converter](/image-converter) and pick PNG to keep them.'],
     problems: [['A form asks for JPEG, not JPG', 'They are the same thing. If the form only looks at the name, rename the ending to .jpeg.'], ['The file is too large', 'Use [Compress image](/compress-image), where you can type the size you need.'], ['The picture looks speckled', 'JPG struggles with sharp lines and text. PNG is better for screenshots and logos.']],

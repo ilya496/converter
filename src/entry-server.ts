@@ -12,8 +12,8 @@ import { TOOLS } from './lib/tools.ts';
 export const slugs = ['', ...TOOLS.map((t) => t.slug), ...HUBS.map((h) => h.slug), 'conversions', 'about', 'contact', 'privacy', ...allPairs().map((p) => p.slug)];
 
 const DESCRIPTIONS: Record<string, string> = {
-  home: 'Convert images, video, audio and documents, merge and sign PDFs, compress photos. Free, and it all happens in your browser: no file is uploaded.',
-  conversions: `All ${allPairs().length} file conversions in one list: images, video, audio, documents and data. Free, and your files are never uploaded.`,
+  home: 'Convert images, video, audio and documents, merge and sign PDFs, compress photos. Free, no watermarks, no account, and no file is ever uploaded.',
+  conversions: `All ${allPairs().length} file conversions in one list: images, video, audio, documents and data. Free, no watermarks, and your files are never uploaded.`,
   about: 'Why this converter works inside your browser instead of uploading your files, what it can do, what it costs and who runs it.',
   contact: 'Report a file that did not convert, ask for a format, report a harmful short link or ask a question, by email or on GitHub.',
   privacy: 'Your files never leave your device. What this site stores, what it does not, and which other companies are involved.',

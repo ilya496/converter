@@ -31,7 +31,7 @@ export const HUBS: Hub[] = [
     next: ['compress-image', 'resize-image', 'remove-background'],
   },
   {
-    slug: 'video-converter', name: 'Video converter', title: 'Video converter to MP4, MP3 or GIF: no upload', heading: 'Convert videos', kind: 'video',
+    slug: 'video-converter', name: 'Video converter', title: 'Video converter to MP4, MP3 or GIF: no watermark, no upload', heading: 'Convert videos', kind: 'video',
     lead: 'Drop a video here. Next, you pick MP4, MOV, WebM or GIF, or save only the sound.',
     groups: [{ title: 'Video to MP4', from: [...VIDEOS, 'gif'], to: 'mp4' }, { title: 'Video to MP3', from: VIDEOS, to: 'mp3' }, { title: 'Video to GIF', from: VIDEOS, to: 'gif' }],
     next: ['compress-video', 'trim-video', 'mute-video'],
@@ -43,7 +43,7 @@ export const HUBS: Hub[] = [
     next: ['trim-audio', 'mp4-to-mp3', 'video-converter'],
   },
   {
-    slug: 'pdf-converter', name: 'PDF converter', title: 'PDF converter: to and from PDF, free, no upload', heading: 'Convert to PDF, or from it', kind: 'document', to: 'pdf',
+    slug: 'pdf-converter', name: 'PDF converter', title: 'PDF converter: to and from PDF, no watermark, no upload', heading: 'Convert to PDF, or from it', kind: 'document', to: 'pdf',
     lead: 'Drop pictures, Word, Excel or text files here to make a PDF. Drop a PDF to turn it into pictures or Word.',
     groups: [
       { title: 'Documents to PDF', from: ['docx', 'xlsx', 'txt', 'html', 'md', 'epub', 'csv'], to: 'pdf' },
@@ -59,7 +59,7 @@ export const HUBS: Hub[] = [
     next: ['trim-audio', 'audio-converter', 'mp4-to-mp3'],
   },
   {
-    slug: 'mp4-converter', name: 'MP4 converter', title: 'MP4 converter: turn any video into MP4, no upload', heading: 'Convert to MP4', kind: 'video', to: 'mp4',
+    slug: 'mp4-converter', name: 'MP4 converter', title: 'MP4 converter: any video to MP4, no watermark, no upload', heading: 'Convert to MP4', kind: 'video', to: 'mp4',
     lead: 'Drop MOV, MKV, AVI, WebM or other videos here. MP4 is already picked, and it plays nearly everywhere.',
     groups: [{ title: 'To MP4', from: [...VIDEOS, 'gif'], to: 'mp4' }, { title: 'From MP4', from: ['mp4'] }],
     next: ['compress-video', 'trim-video', 'mute-video'],
