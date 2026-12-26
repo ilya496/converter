@@ -8,6 +8,8 @@
   /** A sheet of paper with a folded corner, like the format tags and the logo. */
   const sheet = (x: number, y: number, w: number, h: number, f = 10) => `M${x} ${y}h${w - f}l${f} ${f}v${h - f}h${-w}z`;
   const fold = (x: number, y: number, w: number, f = 10) => `M${x + w - f} ${y}l${f} ${f}h${-f}z`;
+  /** The mountains of `picture` as the large squares of a picture that is too small. */
+  const STAIRS = `M22 70${[7, 6, 5, 4, 5, 6, 5, 4, 4, 6].map((r) => `V${10 + r * 7.5}h7.6`).join('')}V70z`;
   const WAVE = [6, 12, 22, 14, 30, 38, 26, 16, 34, 24, 12, 28, 18, 8];
 </script>
 
@@ -55,6 +57,11 @@
   {:else if slug === 'resize-image'}
     <rect class="ghost" x="14" y="6" width="92" height="68" />
     <g class="r-pic">{@render picture(14, 6, 92, 68)}<path class="act" d="M97 65h14v14H97zM9 1h14v14H9zM97 1h14v14H97zM9 65h14v14H9z" /></g>
+  {:else if slug === 'image-upscaler'}
+    <rect class="hue" x="22" y="10" width="76" height="60" />
+    <path class="soft" d="{STAIRS}M37.2 17.5h15.2v15h-15.2z" />
+    <g class="x-sharp">{@render picture(22, 10, 76, 60)}</g>
+    <g class="x-ring"><path class="act stroke" d="M54 54l13 13" style="stroke-width: 7" /><circle class="act stroke" cx="42" cy="42" r="18" /></g>
   {:else if slug === 'remove-background'}
     <defs>
       <pattern id="check" width="10" height="10" patternUnits="userSpaceOnUse"><path class="check" d="M0 0h5v5H0zM5 5h5v5H5z" /></pattern>
@@ -130,6 +137,7 @@
   .i-small { transform: scale(0.72); transform-origin: 60px 40px; }
   .r-pic { transform: scale(0.74); transform-origin: 14px 74px; }
   .k-keep { clip-path: inset(14px 22px); }
+  .x-sharp { clip-path: circle(18px at 20px 32px); }
   .b-back { clip-path: inset(0 42px 0 0); } .b-line { transform: translateX(-39px); }
   .u-sheet { transform: rotate(-16deg); transform-origin: 60px 40px; }
   .d-page { opacity: 0.45; }
@@ -153,6 +161,8 @@
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .k-keep { animation-name: keep; }
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .k-nw { animation-name: nw; }
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .k-se { animation-name: se; }
+  :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .x-sharp { animation-name: look; }
+  :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .x-ring { animation-name: hold; }
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .b-back { animation-name: wipe; }
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .b-line { animation-name: sweep; }
   :global(:is(.art.live, .art-host:is(:hover, :focus-visible))) .v-film { animation-name: squeeze; }
@@ -185,6 +195,8 @@
   @keyframes keep { 0%, 10% { clip-path: inset(0 0); } 90%, 100% { clip-path: inset(18px 28px); } }
   @keyframes nw { 0%, 10% { transform: translate(-22px, -14px); } 90%, 100% { transform: translate(6px, 4px); } }
   @keyframes se { 0%, 10% { transform: translate(22px, 14px); } 90%, 100% { transform: translate(-6px, -4px); } }
+  @keyframes look { 0%, 8% { clip-path: circle(18px at 14px 24px); } 92%, 100% { clip-path: circle(18px at 58px 36px); } }
+  @keyframes hold { 0%, 8% { transform: translate(-6px, -8px); } 92%, 100% { transform: translate(38px, 4px); } }
   @keyframes wipe { 0%, 10% { clip-path: inset(0 0 0 0); } 90%, 100% { clip-path: inset(0 76px 0 0); } }
   @keyframes sweep { 0%, 10% { transform: none; } 90%, 100% { transform: translateX(-76px); } }
   @keyframes squeeze { 0% { transform: none; } 90%, 100% { transform: scaleX(0.55); } }

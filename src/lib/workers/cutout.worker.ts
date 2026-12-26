@@ -11,10 +11,9 @@ import { draw, touchedUp, type Scene } from '../scene.ts';
 import { ConvertError } from '../types.ts';
 import { decode } from './image.ts';
 import { agreement, around, bounds, fields, lift, Mosaic, place, SIDE, tiles, toAlpha, resample, type Area, type Fields } from './matte.ts';
-import { download, unpack } from './unpack.ts';
+import { engineFor } from './net.ts';
 import { unpackWeights } from './weights.ts';
 
-type Ort = typeof import('onnxruntime-web');
 export type CutoutJob =
   | { op: 'warm' }
   | { op: 'cut'; id: number; file: File; format: string }
@@ -30,83 +29,10 @@ export type CutoutNews =
 
 const post = (m: CutoutNews, transfer: Transferable[] = []) => self.postMessage(m, { transfer });
 
-// ---------- engine ----------
-
-interface Engine { run(input: Float32Array<ArrayBuffer>): Promise<Float32Array>; card: boolean }
-let engine: Promise<Engine> | null = null;
-let listeners: ((stage: string, progress: number | null) => void)[] = [];
-let latest: [string, number | null] = ['Starting', null];
-const tell = (stage: string, progress: number | null = null) => { latest = [stage, progress]; for (const l of listeners) l(stage, progress); };
-
-/** Set when the graphics card let us down. The processor does the work then. */
-let noCard = false;
-class CardError extends Error {}
-
-async function card(): Promise<GPUAdapter | null> {
-  const gpu = (navigator as Navigator & { gpu?: GPU }).gpu;
-  if (!gpu || noCard) return null;
-  // Some browsers answer the first request before the graphics card is ready.
-  for (let i = 0; i < 3; i++) {
-    const a = await gpu.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
-    if (a) return a.info?.architecture === 'swiftshader' || (a as { isFallbackAdapter?: boolean }).isFallbackAdapter ? null : a;
-    await new Promise((r) => setTimeout(r, 120));
-  }
-  return null;
-}
-
-async function start(): Promise<Engine> {
-  const adapter = await card();
-  const direct = 'Suspending' in WebAssembly;
-  const kind = !adapter ? 'cpu' : direct ? 'direct' : 'card';
-  const half = !!adapter?.features.has('shader-f16');
-  const [runtime, glue] = await (kind === 'cpu'
-    ? Promise.all([import('onnxruntime-web/ort-wasm-simd-threaded.wasm?packed'), import('onnxruntime-web/ort-wasm-simd-threaded.mjs?url')])
-    : kind === 'direct'
-      ? Promise.all([import('onnxruntime-web/ort-wasm-simd-threaded.jspi.wasm?packed'), import('onnxruntime-web/ort-wasm-simd-threaded.jspi.mjs?url')])
-      : Promise.all([import('onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?packed'), import('onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url')]));
-  const graph = half ? graph16 : graph32;
-  const WEIGHTS = 38_270_752;
-  const total = runtime.size + graph.size + WEIGHTS, got = [0, 0, 0, 0];
-  const step = (i: number) => (n: number) => { got[i] = n; tell(`Getting the cutout engine (one time, ${Math.round(total / 1e6)} MB)`, Math.min(1, got.reduce((a, b) => a + b) / total)); };
-  const [ort, wasm, net, a, b] = await Promise.all([
-    (kind === 'cpu' ? import('onnxruntime-web/wasm') : kind === 'direct' ? import('onnxruntime-web/jspi') : import('onnxruntime-web/webgpu')) as Promise<Ort>,
-    unpack(runtime.url, step(0)), unpack(graph.url, step(1)), download(W1.default, step(2)), download(W2.default, step(3)),
-  ]);
-  tell('Starting the cutout engine');
-  ort.env.logLevel = 'error';
-  ort.env.wasm.wasmBinary = wasm.buffer;
-  ort.env.wasm.wasmPaths = { mjs: new URL(glue.default, self.location.href).href };
-  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(kind === 'cpu' ? 8 : 2, Math.ceil((navigator.hardwareConcurrency || 4) * 0.66))) : 1;
-  if (adapter) (ort.env.webgpu as { adapter?: GPUAdapter }).adapter = adapter;
-  const doubt = (e: unknown) => { throw adapter ? new CardError(String(e)) : e; };
-  const session = await ort.InferenceSession.create(net, {
-    executionProviders: [adapter ? 'webgpu' : 'wasm'], graphOptimizationLevel: 'all',
-    externalData: [{ path: 'weights', data: unpackWeights([a, b], half) }],
-  }).catch(doubt);
-  const run = async (input: Float32Array<ArrayBuffer>) => {
-    const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, SIDE, SIDE]) });
-    const raw = (await out[session.outputNames[0]].getData()) as Float32Array;
-    const map = new Float32Array(raw.length);
-    for (let i = 0; i < map.length; i++) map[i] = 1 / (1 + Math.exp(-raw[i]));
-    return map;
-  };
-  if (adapter) {
-    // The first run prepares the graphics card. It also shows whether the card can count.
-    const probe = await run(new Float32Array(3 * SIDE * SIDE)).catch(doubt);
-    if (!probe.every(Number.isFinite)) throw new CardError('The graphics card gave no usable result');
-  }
-  return { run, card: !!adapter };
-}
-
-function ready(): Promise<Engine> {
-  return (engine ??= start().catch((e) => {
-    console.warn(e);
-    engine = null;
-    // Whatever the graphics card did not like, the processor can do it too.
-    if (e instanceof CardError) { noCard = true; return ready(); }
-    throw new ConvertError('The cutout engine could not be loaded.', 'Check your internet connection, then try again.');
-  }));
-}
+const engine = engineFor({
+  name: 'cutout engine', graph16, graph32, weights: [W1.default, W2.default], weightBytes: 38_270_752, unpackWeights, threads: 8,
+  probe: async (run) => (await run(new Float32Array(3 * SIDE * SIDE), [1, 3, SIDE, SIDE])).every(Number.isFinite),
+});
 
 // ---------- looking ----------
 
@@ -120,7 +46,7 @@ const table = Float32Array.from({ length: 768 }, (_, i) => ((i & 255) / 255 - ME
 const eye = new OffscreenCanvas(SIDE, SIDE);
 const see = eye.getContext('2d', { willReadFrequently: true })!;
 
-function look(net: Engine, from: OffscreenCanvas, a: Area): Promise<Float32Array> {
+async function look(from: OffscreenCanvas, a: Area): Promise<Float32Array> {
   see.imageSmoothingQuality = 'high';
   // Clear areas count as white, not black.
   see.fillStyle = '#fff';
@@ -128,14 +54,16 @@ function look(net: Engine, from: OffscreenCanvas, a: Area): Promise<Float32Array
   see.drawImage(from, a.x, a.y, a.w, a.h, 0, 0, SIDE, SIDE);
   const d = see.getImageData(0, 0, SIDE, SIDE).data, n = SIDE * SIDE, input = new Float32Array(n * 3);
   for (let i = 0, p = 0; i < n; i++, p += 4) { input[i] = table[d[p]]; input[n + i] = table[256 + d[p + 1]]; input[2 * n + i] = table[512 + d[p + 2]]; }
-  return net.run(input);
+  const raw = await engine.run(input, [1, 3, SIDE, SIDE]), map = new Float32Array(raw.length);
+  for (let i = 0; i < map.length; i++) map[i] = 1 / (1 + Math.exp(-raw[i]));
+  return map;
 }
 
 async function cut(id: number, file: File, format: string) {
   const step = (stage: string, progress: number | null = null) => post({ type: 'step', id, stage, progress });
   const gone = () => dropped.has(id);
   step('Opening picture');
-  const loading = ready();
+  const loading = engine.ready();
   loading.catch(() => {});
   const { image } = await decode({ file, format });
   const { width, height } = image, s = Math.min(1, WORK / Math.max(width, height));
@@ -148,10 +76,8 @@ async function cut(id: number, file: File, format: string) {
   const view = await createImageBitmap(work);
   post({ type: 'photo', id, width, height, view }, [view]);
 
-  listeners.push(step);
-  step(...latest);
-  let net: Engine;
-  try { net = await loading; } finally { listeners = listeners.filter((l) => l !== step); }
+  const quiet = engine.listen(step);
+  try { await loading; } finally { quiet(); }
   if (gone()) return;
 
   const send = async (map: Float32Array, left: number, sure: number) => {
@@ -169,7 +95,7 @@ async function cut(id: number, file: File, format: string) {
 
   step('Finding the subject');
   let t = performance.now();
-  const first = await look(net, work, { x: 0, y: 0, w, h });
+  const first = await look(work, { x: 0, y: 0, w, h });
   const slow = performance.now() - t > 400;
   let sure = 0;
   for (const v of first) if (v > sure) sure = v;
@@ -180,7 +106,7 @@ async function cut(id: number, file: File, format: string) {
   if (at) {
     if (slow) await send(map, 1, sure);
     if (gone()) return;
-    const closer = place(await look(net, work, at), at, first, w, h);
+    const closer = place(await look(work, at), at, first, w, h);
     // The closer look has the finer outline, but it must still be about the same thing.
     if (agreement(closer, map) > 0.6) map = closer;
   }
@@ -193,7 +119,7 @@ async function cut(id: number, file: File, format: string) {
   t = performance.now();
   for (const [i, a] of list.entries()) {
     if (gone()) return;
-    mosaic.add(await look(net, work, a), a);
+    mosaic.add(await look(work, a), a);
     // Patience has limits: the busiest tiles came first, so what is left matters least.
     const spent = performance.now() - t;
     if (spent > 14_000 && i < list.length - 1) break;
@@ -239,7 +165,7 @@ async function save(p: Extract<CutoutJob, { op: 'save' }>): Promise<Blob> {
 // One picture after the other: they all share one engine.
 let line = Promise.resolve();
 self.onmessage = ({ data: p }: MessageEvent<CutoutJob>) => {
-  if (p.op === 'warm') ready().catch(() => {});
+  if (p.op === 'warm') engine.ready().catch(() => {});
   else if (p.op === 'drop') { dropped.add(p.id); kept.delete(p.id); }
   else if (p.op === 'cut') {
     dropped.delete(p.id);

@@ -1,6 +1,6 @@
 # Pleat
 
-A website that converts images, video, audio, documents and data files, with tools for PDFs, pictures and videos: merge, split, compress, sign, read text, crop, resize, remove backgrounds and trim. All of that runs in the browser, so files are never uploaded. Only the link shortener needs a server, a small Cloudflare Worker.
+A website that converts images, video, audio, documents and data files, with tools for PDFs, pictures and videos: merge, split, compress, sign, read text, crop, resize, upscale, remove backgrounds and trim. All of that runs in the browser, so files are never uploaded. Only the link shortener needs a server, a small Cloudflare Worker.
 
 ```sh
 npm install
@@ -17,7 +17,7 @@ npm test         # converts every format to every other (needs ffmpeg, ImageMagi
 
 The site runs on Cloudflare, which builds and publishes it on every push. `wrangler.jsonc` holds the settings.
 
-Any other static host works too, but without the link shortener, as long as it serves `heic-to-jpg.html` at `/heic-to-jpg` and `404.html` for wrong addresses, from the root of a domain. The largest file is 19 MB (Cloudflare allows 25). Large files are only downloaded when they are needed, once: 12 MB for video and audio that the browser cannot convert by itself, about 5 MB for reading text, and about 45 MB for removing backgrounds.
+Any other static host works too, but without the link shortener, as long as it serves `heic-to-jpg.html` at `/heic-to-jpg` and `404.html` for wrong addresses, from the root of a domain. The largest file is 19 MB (Cloudflare allows 25). Large files are only downloaded when they are needed, once: 12 MB for video and audio that the browser cannot convert by itself, about 5 MB for reading text, about 45 MB for removing backgrounds, and 5 to 9 MB for upscaling, with 18 MB more for its finest setting.
 
 The build writes the recommended headers to `dist/_headers`, which Cloudflare and Netlify read. On other hosts, copy them into the server settings. Two of them (`Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy`) let ffmpeg use several processor cores. On a host that cannot set headers, such as GitHub Pages, the service worker adds them from the second page view. Until then ffmpeg runs on one core, which is slower but works.
 
@@ -87,14 +87,14 @@ Once ads are on, Google shows its own consent message in Europe. Bring the two q
 | `src/lib/bench.svelte.ts` | The files of the tool pages, and handing results from one tool to the next |
 | `src/lib/languages.ts` | Languages for reading text. Each needs a `@tesseract.js-data` package |
 | `src/lib/crop.ts` | Where the crop frame is and what it means, for the page and the worker |
-| `src/models/` | The network that finds the subject of a photo. `scripts/cutout-model.py` makes these files |
+| `src/models/` | The networks that find the subject of a photo and that enlarge pictures. `scripts/cutout-model.py` and `scripts/upscale-model.py` make these files |
 | `src/lib/site.ts` | Name, address, contact, ad and statistics settings |
 | `src/lib/analytics.ts` | Google Analytics, after the visitor agrees |
 | `src/lib/detect.ts` | Recognises files by content, explains unsupported ones |
 | `src/lib/session.svelte.ts` | Loads the part that handles files, once it is needed |
 | `src/lib/store.svelte.ts` | Files, queue, cancelling, retrying |
 | `src/lib/engines/` | Media (WebCodecs, then ffmpeg), cutting and shrinking video, PDF reading, text recognition, choosing an engine |
-| `src/lib/workers/` | Image, data, Word and PDF work and background removal, off the main thread |
+| `src/lib/workers/` | Image, data, Word and PDF work, background removal and upscaling, off the main thread. `net.ts` runs the networks |
 | `src/lib/doc/` | Reading and writing documents |
 | `scripts/pages.ts` | Writes every page as finished HTML, plus the sitemap, service worker and headers |
 | `scripts/packed.ts` | Compresses the large engine files |
@@ -104,4 +104,4 @@ Once ads are on, Google shows its own consent message in Europe. Bring the two q
 
 The code in this repository is under the [MIT license](LICENSE). Its dependencies keep their own licenses. These matter if you publish the built site, because `dist/` contains copies of them: `@ffmpeg/core` and `@ffmpeg/core-mt` (GPL-2.0-or-later), `heic-to` (LGPL-3.0), and `mediabunny` with its encoders (MPL-2.0).
 
-Text recognition is [Tesseract](https://github.com/naptha/tesseract.js) with its language data, under the Apache License 2.0. The files in `src/models/` are made from [BiRefNet](https://github.com/ZhengPeng7/BiRefNet), under the MIT license, and run with [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT). The signature fonts Caveat and Dancing Script are under the SIL Open Font License.
+Text recognition is [Tesseract](https://github.com/naptha/tesseract.js) with its language data, under the Apache License 2.0. The files in `src/models/` are made from [BiRefNet](https://github.com/ZhengPeng7/BiRefNet), under the MIT license, and from [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), under the BSD 3-Clause license. They run with [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT). The signature fonts Caveat and Dancing Script are under the SIL Open Font License.

@@ -360,7 +360,7 @@ test('on a phone nothing sticks out, and the yellow button is there', async ({ p
     return [box.scrollWidth - box.clientWidth, ...[...box.querySelectorAll('button, input, select')].filter((e) => e.checkVisibility() && !e.closest('.strip, .tabs, .sr') && !e.matches('.sr') && e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.outerHTML.slice(0, 90))];
   });
   for (const [slug, file, ready] of [['merge-pdf', 'pages.pdf', 'save'], ['split-pdf', 'pages.pdf', 'save'], ['compress-pdf', 'photos.pdf', 'save'], ['image-to-text', 'letter.png', 'copy'], ['compress-image', 'mug.jpg', 'save'],
-    ['resize-image', 'mug.jpg', 'save'], ['crop-image', 'mug.jpg', 'save'], ['remove-background', 'mug.jpg', 'save'], ['compress-video', 'moving.mp4', 'start'], ['trim-video', 'moving.mp4', 'save'], ['trim-audio', 'tone.mp3', 'save'], ['sign-pdf', 'pages.pdf', 'save']]) {
+    ['resize-image', 'mug.jpg', 'save'], ['crop-image', 'mug.jpg', 'save'], ['remove-background', 'mug.jpg', 'save'], ['image-upscaler', 'photo.jpg', 'save'], ['compress-video', 'moving.mp4', 'start'], ['trim-video', 'moving.mp4', 'save'], ['trim-audio', 'tone.mp3', 'save'], ['sign-pdf', 'pages.pdf', 'save']]) {
     await open(page, slug, file);
     await expect(page.getByTestId(ready).last()).toBeVisible({ timeout: 30_000 });
     expect([slug, ...(await sideways())]).toEqual([slug, 0]);
@@ -545,6 +545,102 @@ test.describe('Pictures', () => {
     const yellow = await keep(page, 'mug-yellow');
     for (const at of ['20x20+5+5', '10x10+400+345']) expect(mean(yellow, at, 'B')).toBeLessThan(0.2);
     expect(mean(yellow, '20x20+5+5', 'R')).toBeGreaterThan(0.95);
+  });
+});
+
+test.describe('Upscaling pictures', () => {
+  /** How far two pictures are apart, from 0 to 1, after both were made equally small. */
+  const apart = (a: string, b: string, ...how: string[]) => Number(run('magick', a, b, '-resize', '160x120!', ...how, '-metric', 'RMSE', '-compare', '-format', '%[distortion]', 'info:'));
+  /** How strong the edges are. */
+  const edges = (path: string, size: string) => Number(run('magick', path, '-resize', size, '-colorspace', 'Gray', '-define', 'convolve:scale=!', '-morphology', 'Convolve', 'Laplacian:0', '-format', '%[fx:standard_deviation]', 'info:'));
+
+  test('a small picture gets larger and sharper, and its colors stay', async ({ page }) => {
+    const small = join(OUT, 't-tiny.jpg');
+    run('magick', fixture('mug.jpg'), '-resize', '180x140!', '-quality', '80', small);
+    await open(page, 'image-upscaler', small);
+    const out = await keep(page, 'upscaled');
+    expect(identify(out)[0]).toEqual(['JPEG', '720', '560']);
+    expect(apart(small, out)).toBeLessThan(0.03);
+    expect(edges(out, '720x560!')).toBeGreaterThan(edges(small, '720x560!') * 1.3);
+    // Other sizes come from the same work, so they are there at once.
+    await option(page, '2×');
+    await expect(page.getByTestId('size')).toHaveText('360 × 280');
+    expect(identify(await keep(page, 'upscaled-2'))[0]).toEqual(['JPEG', '360', '280']);
+    await option(page, 'Own size');
+    await page.getByTestId('longest').fill('500');
+    await expect(page.getByTestId('size')).toHaveText('500 × 389');
+    await page.getByLabel('Save as').selectOption('webp');
+    expect(identify(await keep(page, 'upscaled-own'))[0]).toEqual(['WEBP', '500', '389']);
+    // More than 4 times would only be a blurry copy.
+    await page.getByTestId('longest').fill('3000');
+    expect(identify(await keep(page, 'upscaled-most'))[0]).toEqual(['WEBP', '720', '560']);
+    await expect(page.getByText('4 times as wide and high is the most')).toBeVisible();
+  });
+
+  test('the finest way gives another result, with the same colors', async ({ page }) => {
+    const small = join(OUT, 't-tinier.png');
+    run('magick', fixture('mug.jpg'), '-resize', '90x70!', small);
+    await open(page, 'image-upscaler', small);
+    const fast = await keep(page, 'upscaled-fast');
+    await option(page, 'Finest');
+    await expect(page.getByTestId('save')).toBeDisabled();
+    const fine = await keep(page, 'upscaled-fine');
+    expect(identify(fine)[0]).toEqual(['PNG', '360', '280']);
+    expect(apart(small, fine)).toBeLessThan(0.03);
+    expect(apart(fast, fine, '-resize', '360x280!')).toBeGreaterThan(0.001);
+  });
+
+  test('see-through parts stay see-through, and turn white in a JPG', async ({ page }) => {
+    const logo = join(OUT, 't-logo.png');
+    run('magick', '-size', '300x200', 'xc:none', '-fill', '#0d776a', '-draw', 'circle 150,100 150,30', logo);
+    await open(page, 'image-upscaler', logo);
+    const out = await keep(page, 'upscaled-logo');
+    expect(identify(out)[0]).toEqual(['PNG', '1200', '800']);
+    expect(mean(out, '200x200+0+0', 'A')).toBeLessThan(0.005);
+    expect(mean(out, '200x200+500+300', 'A')).toBeGreaterThan(0.995);
+    // The edge has the color of the circle, and no dark line around it.
+    const onWhite = join(OUT, 't-logo-white.png');
+    run('magick', out, '-background', 'white', '-flatten', onWhite);
+    const darkest = run('magick', onWhite, '-colorspace', 'Gray', '-format', '%[fx:minima]', 'info:'), circle = run('magick', logo, '-crop', '20x20+140+90', '-alpha', 'off', '-colorspace', 'Gray', '-format', '%[fx:mean]', 'info:');
+    expect(Number(darkest)).toBeGreaterThan(Number(circle) - 0.06);
+    await page.getByLabel('Save as').selectOption('jpg');
+    expect(mean(await keep(page, 'upscaled-logo'), '200x200+0+0')).toBeGreaterThan(0.99);
+    await expect(page.getByText('Transparent areas were filled with white')).toBeVisible();
+  });
+
+  test('pictures that are large already are explained', async ({ page }) => {
+    const [huge, wide] = [join(OUT, 't-huge.png'), join(OUT, 't-wide.png')];
+    run('magick', '-size', '6000x4000', 'xc:#4a6', huge);
+    run('magick', '-size', '4200x40', 'gradient:#246-#acf', wide);
+    await open(page, 'image-upscaler', huge);
+    await expect(page.getByRole('alert')).toContainText('This picture is large already: 6000 × 4000 pixels.', { timeout: 40_000 });
+    await expect(page.getByTestId('save')).toBeDisabled();
+    await page.getByRole('button', { name: 'Start over' }).click();
+    await add(page, wide);
+    await option(page, '4×');
+    await expect(page.getByText('This picture is large already, so you get 8400 × 80 pixels')).toBeVisible({ timeout: 20_000 });
+    expect(identify(await keep(page, 'upscaled-wide'))[0]).toEqual(['PNG', '8400', '80']);
+  });
+
+  test('several pictures are done one after the other, also when the size changes meanwhile', async ({ page }) => {
+    const names = ['a', 'b', 'c'].map((n, i) => { const f = join(OUT, `t-many-${n}.png`); run('magick', fixture('mug.jpg'), '-resize', `${100 + i * 20}x80!`, f); return f; });
+    await open(page, 'image-upscaler', ...names, 'photo.heic');
+    await page.waitForTimeout(150);
+    await option(page, '2×');
+    const zip = await keep(page, 'upscaled-many');
+    expect(run('unzip', '-Z1', zip).trim().split('\n').sort()).toEqual(['photo-upscaled.jpg', 't-many-a-upscaled.png', 't-many-b-upscaled.png', 't-many-c-upscaled.png']);
+    run('unzip', '-o', '-d', OUT, zip);
+    expect(['t-many-a-upscaled.png', 't-many-c-upscaled.png', 'photo-upscaled.jpg'].map((f) => identify(join(OUT, f))[0].slice(1).join('x'))).toEqual(['200x160', '280x160', '640x480']);
+  });
+
+  test('tiles fit together without a visible line', async ({ page }) => {
+    const slope = join(OUT, 't-slope.png');
+    run('magick', '-size', '420x420', 'gradient:#103050-#e0b070', '-rotate', '90', slope);
+    await open(page, 'image-upscaler', slope);
+    const out = await keep(page, 'upscaled-slope');
+    expect(identify(out)[0]).toEqual(['PNG', '1680', '1680']);
+    // Compared with a smooth enlargement, no place is off by more than 4 of 255 steps.
+    expect(Number(run('magick', out, '(', slope, '-filter', 'Triangle', '-resize', '400%', ')', '-compose', 'Difference', '-composite', '-shave', '8x8', '-colorspace', 'Gray', '-format', '%[fx:maxima]', 'info:'))).toBeLessThan(4 / 255);
   });
 });
 
@@ -759,8 +855,10 @@ test.describe('Ways in and out', () => {
     page.on('request', (r) => { if (!/^(blob|data):/.test(r.url()) && !r.url().startsWith(baseURL!)) away.push(r.url()); });
     await open(page, 'image-to-text', 'letter.png');
     await expect(page.getByTestId('text')).toBeVisible({ timeout: 40_000 });
-    await open(page, 'remove-background', 'mug.jpg');
-    await expect(page.getByTestId('save')).toBeEnabled({ timeout: 40_000 });
+    for (const slug of ['remove-background', 'image-upscaler']) {
+      await open(page, slug, 'photo.jpg');
+      await expect(page.getByTestId('save')).toBeEnabled({ timeout: 40_000 });
+    }
     expect(away).toEqual([]);
   });
 });

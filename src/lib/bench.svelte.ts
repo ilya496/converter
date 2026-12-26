@@ -17,6 +17,7 @@ const VIEWS: Record<string, () => Promise<{ default: Component<ToolProps> }>> = 
   'crop-image': () => import('../tools/Crop.svelte'),
   'resize-image': () => import('../tools/Crop.svelte'),
   'remove-background': () => import('../tools/Cutout.svelte'),
+  'image-upscaler': () => import('../tools/Upscale.svelte'),
   'compress-video': () => import('../tools/CompressVideo.svelte'),
   'trim-video': () => import('../tools/Trim.svelte'),
   'trim-audio': () => import('../tools/Trim.svelte'),
@@ -67,6 +68,7 @@ class Bench {
   /** The visitor is about to choose a file, so large engines can start loading. */
   expect(tool: Tool) {
     if (tool.slug === 'remove-background') void import('./engines/cutout.ts').then((m) => m.warm());
+    if (tool.slug === 'image-upscaler') void import('./engines/upscale.ts').then((m) => m.warm());
     if (tool.slug === 'image-to-text') void import('./engines/ocr.ts').then((m) => m.warm());
   }
 

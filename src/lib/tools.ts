@@ -88,19 +88,25 @@ export const TOOLS: Tool[] = [
     slug: 'crop-image', name: 'Crop image', title: 'Crop images online: free, no watermark, no upload', heading: 'Crop a picture',
     lead: 'Drag across the part you want. Straighten it, turn it, or cut a circle.', card: 'Pick the part to keep, straighten and turn',
     kind: 'image', group: 'Pictures', opens: IMAGES, many: true, accept: PICTURE, button: 'Choose pictures',
-    next: ['compress-image', 'remove-background', 'merge-pdf'],
+    next: ['compress-image', 'image-upscaler', 'remove-background'],
   },
   {
     slug: 'resize-image', name: 'Resize image', title: 'Resize images to exact pixels: no upload', heading: 'Resize pictures',
     lead: 'Exact pixels, percent, or ready-made sizes for posts and stories.', card: 'Exact pixels, percent or ready-made sizes',
     kind: 'image', group: 'Pictures', opens: IMAGES, many: true, accept: PICTURE, button: 'Choose pictures',
-    next: ['compress-image', 'crop-image', 'remove-background'],
+    next: ['compress-image', 'crop-image', 'image-upscaler'],
   },
   {
     slug: 'remove-background', name: 'Remove background', title: 'Remove background from images: no watermark, no upload', heading: 'Remove the background',
     lead: 'Cuts out people, animals and things in seconds, on your own device.', card: 'Cut out people, animals and things',
     kind: 'image', group: 'Pictures', opens: IMAGES, many: true, accept: PICTURE, button: 'Choose pictures',
     next: ['compress-image', 'resize-image', 'merge-pdf'],
+  },
+  {
+    slug: 'image-upscaler', name: 'Image upscaler', title: 'AI image upscaler: free, no watermark, no upload', heading: 'Upscale a picture',
+    lead: 'Makes small pictures 2 or 4 times as large, with sharp edges and clean detail.', card: 'Make small pictures large and sharp',
+    kind: 'image', group: 'Pictures', opens: IMAGES, many: true, accept: PICTURE, button: 'Choose pictures',
+    next: ['compress-image', 'crop-image', 'remove-background'],
   },
   {
     slug: 'compress-video', name: 'Compress video', title: 'Compress video for email and chat: no upload', heading: 'Make a video smaller',
@@ -140,7 +146,8 @@ export const findTool = (slug: string) => TOOLS.find((t) => t.slug === slug) ?? 
 const WORDS: Record<string, string> = {
   'merge-pdf': 'combine join pdf together', 'split-pdf': 'pdf pages extract delete remove rotate turn reorder organize cut separate', 'compress-pdf': 'pdf shrink reduce smaller size',
   'sign-pdf': 'pdf signature esign fill date', 'image-to-text': 'ocr scan read recognize photo picture pdf searchable', 'compress-image': 'photo picture jpg jpeg png webp heic shrink reduce smaller size kb',
-  'crop-image': 'photo picture jpg jpeg png cut trim rotate turn straighten flip mirror circle round square', 'resize-image': 'photo picture jpg jpeg png scale pixels dimensions instagram passport', 'remove-background': 'photo picture bg cutout cut out transparent png eraser', 'compress-video': 'mp4 mov shrink reduce smaller size discord whatsapp email mb',
+  'crop-image': 'photo picture jpg jpeg png cut trim rotate turn straighten flip mirror circle round square', 'resize-image': 'photo picture jpg jpeg png scale pixels dimensions instagram passport', 'remove-background': 'photo picture bg cutout cut out transparent png eraser', 'image-upscaler': 'photo picture jpg jpeg png webp enlarge increase resolution quality enhance enhancer sharpen unblur bigger larger hd 4k 2x 4x ai',
+  'compress-video': 'mp4 mov shrink reduce smaller size discord whatsapp email mb',
   'rotate-pdf': 'pdf turn sideways upside down orientation landscape', 'delete-pdf-pages': 'pdf remove page extract', 'mute-video': 'mp4 mov remove audio sound silent without strip', 'url-shortener': 'link short tiny qr code custom',
   'trim-video': 'mp4 mov cut clip shorten cutter', 'trim-audio': 'mp3 wav m4a song music sound cut cutter ringtone shorten',
 };

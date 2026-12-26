@@ -3,26 +3,9 @@ import { frameOf, savedSize, shapeOf, turned, untouched, type Cut, type Plan } f
 import { FORMATS } from '../formats.ts';
 import { blurred, cover } from '../scene.ts';
 import { ConvertError } from '../types.ts';
-import { decode, encode, hasTransparency, MAX_SIDE, pixels, type Canvas } from './image.ts';
+import { decode, encode, hasTransparency, MAX_SIDE, pixels, scaled, type Canvas } from './image.ts';
 import { encodePng8 } from './png8.ts';
 import type { Payload, PictureInfo, Report, Shape, WorkerResult } from './shared.ts';
-
-/** Halving step by step keeps fine detail that one big jump would lose. */
-function scaled(image: ImageBitmap | Canvas, sx: number, sy: number, sw: number, sh: number, w: number, h: number): Canvas {
-  let from: ImageBitmap | Canvas = image;
-  while (sw > w * 2 && sh > h * 2) {
-    const half = new OffscreenCanvas(Math.ceil(sw / 2), Math.ceil(sh / 2));
-    const c = half.getContext('2d')!;
-    c.imageSmoothingQuality = 'high';
-    c.drawImage(from, sx, sy, sw, sh, 0, 0, half.width, half.height);
-    [from, sx, sy, sw, sh] = [half, 0, 0, half.width, half.height];
-  }
-  const out = new OffscreenCanvas(w, h);
-  const c = out.getContext('2d')!;
-  c.imageSmoothingQuality = 'high';
-  c.drawImage(from, sx, sy, sw, sh, 0, 0, w, h);
-  return out;
-}
 
 /** The chosen part of the picture: turned, straightened, and in its new size. */
 function cutOut(image: ImageBitmap, c: Cut, plan: Plan, round: boolean, back: string): Canvas {

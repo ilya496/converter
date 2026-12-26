@@ -85,6 +85,23 @@ function draw(image: ImageBitmap, longest: number, white: boolean): Canvas {
   return canvas;
 }
 
+/** Halving step by step keeps fine detail that one big jump would lose. */
+export function scaled(image: ImageBitmap | Canvas, sx: number, sy: number, sw: number, sh: number, w: number, h: number): Canvas {
+  let from: ImageBitmap | Canvas = image;
+  while (sw > w * 2 && sh > h * 2) {
+    const half = new OffscreenCanvas(Math.ceil(sw / 2), Math.ceil(sh / 2));
+    const c = half.getContext('2d')!;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(from, sx, sy, sw, sh, 0, 0, half.width, half.height);
+    [from, sx, sy, sw, sh] = [half, 0, 0, half.width, half.height];
+  }
+  const out = new OffscreenCanvas(w, h);
+  const c = out.getContext('2d')!;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(from, sx, sy, sw, sh, 0, 0, w, h);
+  return out;
+}
+
 export const pixels = (canvas: Canvas) => canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
 
 export function hasTransparency(canvas: Canvas): boolean {

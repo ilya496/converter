@@ -287,7 +287,7 @@
       {/if}
       <label class="field"><span>Save as</span><select bind:value={format}><option value="same">{pieces.length > 1 ? 'Same format' : FORMATS[targetOf(piece)].label + (targetOf(piece) === piece.format ? ', as before' : '')}</option><option value="jpg">JPG</option><option value="webp">WebP</option><option value="png">PNG</option></select></label>
       {#if pieces.length > 1 && !untouched(cut)}<button class="btn" onclick={everywhere}>Use this area for all pictures</button>{/if}
-      {#if larger}<p class="muted small">Larger than the original, so it can look soft.</p>{/if}
+      {#if larger}<p class="muted small">Larger than the original, so it can look soft. The <a href="/image-upscaler">Image upscaler</a> draws new detail instead.</p>{/if}
     </div>
   </div>
   <Finish {tool} {make} copy={shown ? copy : undefined} zip={crops ? 'cropped pictures' : 'resized pictures'} disabled={!shown} label={pieces.length > 1 ? `Download ${pieces.length} pictures` : 'Download'} aside={done && done < pieces.length ? `${done} of ${pieces.length} ready` : pieces.length < 2 && shown ? `${out.w} × ${out.h}${result && fresh && !result.error ? `, ${fileSize(result.blob.size)}` : ''}` : ''} />

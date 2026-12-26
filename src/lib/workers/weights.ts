@@ -32,3 +32,16 @@ export function unpackWeights(parts: Uint8Array[], half: boolean): Uint8Array {
   }
   return new Uint8Array(out.buffer);
 }
+
+/** The same for scripts/upscale-model.py: 68 bytes hold 64 numbers with 8 bits each. */
+export function unpackBytes(parts: Uint8Array[], half: boolean): Uint8Array {
+  const groups = parts.reduce((n, p) => n + p.length / (GROUP + 4), 0);
+  const out = half ? new Uint16Array(groups * GROUP) : new Float32Array(groups * GROUP);
+  const make = half ? floatToHalf : (v: number) => v;
+  let o = 0;
+  for (const d of parts) for (let i = 0; i < d.length; i += GROUP + 4) {
+    const lo = halfToFloat(d[i] | (d[i + 1] << 8)), step = (halfToFloat(d[i + 2] | (d[i + 3] << 8)) - lo) / 255;
+    for (let k = i + 4; k < i + 4 + GROUP; k++) out[o++] = make(lo + step * d[k]);
+  }
+  return new Uint8Array(out.buffer);
+}

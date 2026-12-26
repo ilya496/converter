@@ -114,6 +114,8 @@ export function pages(): Plugin {
       writeFileSync(`${dist}/robots.txt`, `User-agent: *\nAllow: /\n\n# Short links lead to other people's websites, which should not show up as part of this one.\nUser-agent: Googlebot\nUser-agent: Bingbot\nDisallow: /s/\n${SITE.url ? `\nSitemap: ${SITE.url}/sitemap.xml\n` : ''}`);
       if (SITE.url)
         writeFileSync(`${dist}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${slugs.map((s) => `<url><loc>${SITE.url}/${s}</loc></url>`).join('\n')}\n</urlset>\n`);
+      // The networks that the tools use may only be passed on together with their license texts.
+      writeFileSync(`${dist}/licenses.txt`, readFileSync('src/models/LICENSE', 'utf8'));
       // Tells advertisers that Google may sell this site's ads.
       if (ADS.client) writeFileSync(`${dist}/ads.txt`, `google.com, ${ADS.client.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n`);
       writeFileSync(`${dist}/manifest.webmanifest`, JSON.stringify({

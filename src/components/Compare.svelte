@@ -3,8 +3,10 @@
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
 
-  let { before, after, width, height, busy = false, left = 'Before', right = 'After', checks = false, extra }: {
+  let { before, after, width, height, busy = false, left = 'Before', right = 'After', checks = false, extra, live = null, progress = null }: {
     before: string; after: string | null; width: number; height: number; busy?: boolean; left?: string; right?: string; checks?: boolean; extra?: Snippet;
+    /** A new version that is still being painted. */ live?: HTMLCanvasElement | null;
+    /** How far the work is, from 0 to 1. */ progress?: number | null;
   } = $props();
 
   let x = $state(0.5);
@@ -25,6 +27,13 @@
   const line = $derived(lo + (hi - lo) * x);
 
   let stage: HTMLElement;
+  /** Shows the spot under the pointer up close, and the whole picture again the next time. */
+  function closer(e: MouseEvent) {
+    if (zoom > 0) return void (zoom = 0);
+    const r = stage.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, fx = (px - at.x) / w, fy = (py - at.y) / h;
+    zoom = scale * dense < 0.8 ? 1 : 2;
+    pan = { x: px - fx * w - (W - w) / 2, y: py - fy * h - (H - h) / 2 };
+  }
   function grab(e: PointerEvent, handle: boolean) {
     if (e.button) return;
     const panning = zoom > 0 && !handle;
@@ -45,26 +54,31 @@
 
 <!-- The slider inside is the accessible control. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class={['stage', { zoomed: zoom > 0, busy }]} bind:this={stage} bind:clientWidth={W} bind:clientHeight={H} onpointerdown={(e) => grab(e, false)}>
+<div class={['stage', { zoomed: zoom > 0, busy }]} bind:this={stage} bind:clientWidth={W} bind:clientHeight={H} onpointerdown={(e) => grab(e, false)} ondblclick={closer}>
   <img src={before} alt="Before" style={box} draggable="false" />
-  {#if after}
-    <div class="after" style:clip-path="inset(0 0 0 {line * 100}%)">
-      <div class={{ checks }} style={box}></div>
-      <img src={after} alt="After" style={box} draggable="false" />
+  {#if after || live}
+    <div class="after" style:clip-path={after ? `inset(0 0 0 ${line * 100}%)` : null}>
+      {#if after}
+        <div class={{ checks }} style={box}></div>
+        <img src={after} alt="After" style={box} draggable="false" />
+      {/if}
+      {#if live}{const canvas = $derived(live)}<div class="live" style={box} {@attach (el) => el.replaceChildren(canvas)}></div>{/if}
     </div>
+  {/if}
+  {#if after}
     <div class="line" style:left="{line * 100}%" onpointerdown={(e) => grab(e, true)}>
       <span><Icon name="arrow" size={16} /><Icon name="arrow" size={16} /></span>
       <input type="range" min="0" max="1" step="0.02" bind:value={x} aria-label="Compare before and after" />
     </div>
     <span class="tag left">{left}</span><span class="tag right">{right}</span>
   {/if}
-  <div class="zoom" onpointerdown={(e) => e.stopPropagation()}>
+  <div class="zoom" onpointerdown={(e) => e.stopPropagation()} ondblclick={(e) => e.stopPropagation()}>
     {@render extra?.()}
     {#each [[0, 'Fit'], [1, '100%'], [2, '200%']] as const as [z, text] (z)}
       <button class={{ on: zoom === z }} aria-pressed={zoom === z} onclick={() => { zoom = z; pan = { x: 0, y: 0 }; }}>{text}</button>
     {/each}
   </div>
-  {#if busy}<div class="work" role="status"><span class="sr">Working</span></div>{/if}
+  {#if busy}<div class={['work', { steady: progress !== null }]} style:--part={progress ?? 0} role="status"><span class="sr">Working</span></div>{/if}
 </div>
 
 <style>
@@ -74,7 +88,9 @@
   img, .checks { position: absolute; max-width: none; }
   .after { position: absolute; inset: 0; }
   .checks { background: repeating-conic-gradient(#d3d9d6 0 25%, #fff 0 50%) 0 0 / 18px 18px; }
-  .after > div:not(.checks) { position: absolute; background: light-dark(#dfe5e2, #0b0d0c); }
+  .after > div:not(.checks, .live) { position: absolute; background: light-dark(#dfe5e2, #0b0d0c); }
+  .live { position: absolute; }
+  .live :global(canvas) { display: block; width: 100%; height: 100%; }
   .line { position: absolute; top: 0; bottom: 0; width: 2.75rem; margin-left: -1.375rem; cursor: ew-resize; touch-action: none; }
   .line::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; background: var(--go); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35); }
   .line span { position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: flex; padding: 0.7rem 0.35rem; background: var(--go); color: var(--on-go); border-radius: var(--r); box-shadow: 0 1px 6px rgb(0 0 0 / 0.35); }
@@ -89,5 +105,6 @@
   .zoom .on { background: var(--ink); color: var(--on-ink); }
   .work { position: absolute; left: 0; right: 0; top: 0; height: 4px; overflow: hidden; background: rgb(23 32 29 / 0.25); }
   .work::before { content: ''; position: absolute; inset: 0 60% 0 0; background: var(--go); animation: run 0.9s ease-in-out infinite alternate; }
+  .steady::before { inset: 0; transform-origin: 0 0; transform: scaleX(var(--part)); animation: none; transition: transform 0.3s linear; }
   @keyframes run { to { transform: translateX(150%); } }
 </style>

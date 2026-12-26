@@ -50,7 +50,7 @@ test.describe('search engines', () => {
 
   test('the most used converters and tools have longer help', async () => {
     const popular = ['jpg-to-pdf', 'pdf-to-docx', 'pdf-to-jpg', 'docx-to-pdf', 'merge-pdf', 'compress-pdf', 'remove-background', 'heic-to-jpg', 'webp-to-png', 'mp4-to-mp3',
-      'wma-to-mp3', 'ogg-to-mp3', 'mkv-to-avi', 'mov-to-avi', 'flv-to-mp4', 'flv-to-avi', 'mpg-to-mp4', 'mpg-to-webm', 'tiff-to-pdf', 'docx-to-html'];
+      'wma-to-mp3', 'ogg-to-mp3', 'mkv-to-avi', 'mov-to-avi', 'flv-to-mp4', 'flv-to-avi', 'mpg-to-mp4', 'mpg-to-webm', 'tiff-to-pdf', 'docx-to-html', 'image-upscaler'];
     for (const slug of popular) expect(EXTRA[slug]?.guides?.length, slug).toBeGreaterThan(2);
     const links = new Set<string>();
     for (const [slug, extra] of Object.entries(EXTRA)) {

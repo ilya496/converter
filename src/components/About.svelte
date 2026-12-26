@@ -14,7 +14,7 @@
   <p>There is also no waiting for an upload, and the site opens without a connection after your first visit. Any kind of conversion you have used before keeps working offline too.</p>
 
   <h2>What you can do here</h2>
-  <p>There are <a href="/conversions">{allPairs().length} conversions</a> between image, video, audio, document and data formats, and <a href="/#tools">{TOOLS.length} tools</a>, for example to <a href="/merge-pdf">merge PDFs</a>, <a href="/sign-pdf">sign them</a>, <a href="/compress-image">make pictures smaller</a> or <a href="/remove-background">remove a background</a>.</p>
+  <p>There are <a href="/conversions">{allPairs().length} conversions</a> between image, video, audio, document and data formats, and <a href="/#tools">{TOOLS.length} tools</a>, for example to <a href="/merge-pdf">merge PDFs</a>, <a href="/sign-pdf">sign them</a>, <a href="/compress-image">make pictures smaller</a>, <a href="/image-upscaler">make them larger</a> or <a href="/remove-background">remove a background</a>.</p>
   <p>Some formats cannot hold everything that another one can. Below each converter, “What changes in the file” tells you what to expect before you start.</p>
   <p>One tool works differently. The <a href="/url-shortener">link shortener</a> has to store your links on a server, or they would not open for anybody else. The <a href="/privacy">privacy page</a> explains what is stored.</p>
 
@@ -23,5 +23,5 @@
 
   <h2>Who makes it</h2>
   <p>{#if SITE.owner}{SITE.name} is run by {SITE.owner}.{' '}{/if}The code is <a href={SITE.repo}>open on GitHub</a> under the MIT license, so anyone can read how it works.</p>
-  <p>It builds on the work of others. Video and audio use <a href="https://github.com/ffmpegwasm/ffmpeg.wasm">FFmpeg</a> (GPL), iPhone photos <a href="https://github.com/hoppergee/heic-to">heic-to</a> (LGPL), text recognition <a href="https://github.com/naptha/tesseract.js">Tesseract</a> (Apache 2.0) and cutouts <a href="https://github.com/ZhengPeng7/BiRefNet">BiRefNet</a> (MIT).</p>
+  <p>It builds on the work of others. Video and audio use <a href="https://github.com/ffmpegwasm/ffmpeg.wasm">FFmpeg</a> (GPL), iPhone photos <a href="https://github.com/hoppergee/heic-to">heic-to</a> (LGPL), text recognition <a href="https://github.com/naptha/tesseract.js">Tesseract</a> (Apache 2.0), cutouts <a href="https://github.com/ZhengPeng7/BiRefNet">BiRefNet</a> (MIT) and the upscaler <a href="https://github.com/xinntao/Real-ESRGAN">Real-ESRGAN</a> (BSD). The last two come with <a href="/licenses.txt">their license texts</a>.</p>
 </article>

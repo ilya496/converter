@@ -1046,6 +1046,59 @@ export const EXTRA: Record<string, Extra> = {
       ['I have many photos', 'Add them all. They are done one after the other, and the download is one ZIP file. The background you pick counts for all of them.'],
     ],
   },
+  'image-upscaler': {
+    choose: [
+      'Use it for pictures that are too small: a photo from an old website or a chat, a logo from an email, a drawing, or a part you cut out of a larger photo.',
+      'If your picture is large enough and only needs other measurements, [Resize image](/resize-image) is quicker.',
+      'The new detail is a good guess, not a fact. Do not use it to read a number plate, or for medical pictures. People who are only a few pixels tall can look painted.',
+    ],
+    settings: [
+      '2× suits photos from a phone, and 4× suits small pictures. “Own size” sets the longest side, up to 4 times the original.',
+      'Fast is enough for logos, drawings, screenshots and most photos. Finest is worth the wait for hair, fur, grass and fabric.',
+      'Keep PNG for logos and screenshots. For photos, JPG makes far smaller files, and WebP even smaller ones.',
+    ],
+    sizes: {
+      about: 'How long three photos took on a computer with 12 cores, with its graphics card (GeForce RTX 4070 Super) and without it:',
+      table: [['Original', '512 × 384', '1024 × 768', '4000 × 3000'], ['Enlarged', '4×', '4×', '2×'], ['Fast, with card', '1 s', '1 s', '8 s'], ['Finest, with card', '2 s', '5 s', '1 min 26 s'], ['Fast, without', '2 s', '6 s', '1 min 27 s'], ['Finest, without', '36 s', '2 min 9 s', 'over 30 min']],
+      note: 'Measured after the first download, except for the last value, which is an estimate. With 4 cores instead of 12, the work without a graphics card takes about two and a half times as long. Phones were not measured.',
+    },
+    compare: {
+      title: 'How many pixels you need',
+      about: 'For a sharp result, and the smallest original that gets there with 4×:',
+      table: [['For', 'Pixels', 'Smallest original'], ['Full HD screen', '1920 × 1080', '480 × 270'], ['4K screen', '3840 × 2160', '960 × 540'], ['Photo print, 10 × 15 cm (4 × 6 in)', '1181 × 1772', '296 × 443'], ['A4 page', '2480 × 3508', '620 × 877'], ['A3 page', '3508 × 4961', '877 × 1241'], ['Poster, 50 × 70 cm', '2953 × 4134', '739 × 1034']],
+      note: 'Prints are counted with 300 pixels for each inch, and the poster with 150, because people look at it from further away.',
+    },
+    guides: [
+      { title: 'Make a small logo large', steps: [
+        'Drop the logo here, best as a PNG file. See-through parts stay see-through.',
+        'Pick 4× and leave the detail on Fast. It draws clean, straight edges.',
+        'If that is still too small, download it, press “Start over” and drop the result again.',
+      ] },
+      { title: 'Print a small photo', steps: [
+        'Look up the pixels you need in the table above.',
+        'Drop the photo, choose “Own size” and type the longer number.',
+        'Choose Finest, and double-click the faces to look at them up close.',
+        'Save it as JPG.',
+      ] },
+      { title: 'Clean up an old JPG without making it larger', steps: [
+        'Drop the picture and choose “Own size”.',
+        'Type the longest side it has already. The size stays, and the blocks and the noise go.',
+        'Press 200% and drag the line to compare.',
+      ] },
+      { title: 'Fill a 4K screen', steps: [
+        'Cut the picture to 16:9 first, with [Crop image](/crop-image).',
+        'Choose the image upscaler as the next step there, or drop the result here.',
+        'Choose “Own size”, then 4K.',
+      ] },
+    ],
+    problems: [
+      ['It says that my picture is large already', 'The result can have up to 64 megapixels, or 24 on phones and on computers with little memory, because browsers cannot hold much more. So the original can have up to 16 megapixels, or 6 on a phone.'],
+      ['Skin looks too smooth', 'Choose Finest, or 2× instead of 4×. The more pixels have to be made up, the more a photo looks like a painting.'],
+      ['My computer gets loud', 'The work is done on your computer and not on a server, so it is busy for a moment.'],
+      ['My animated GIF does not move any more', 'Only its first picture is upscaled.'],
+      ['The place and date of my photo are gone', 'The result is a new file, without the details that cameras add. Keep the original if you need them.'],
+    ],
+  },
 };
 
 /** Splits "see [this](/page)" into pieces of text and links. */

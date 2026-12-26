@@ -68,7 +68,7 @@ export const HUBS: Hub[] = [
     slug: 'jpg-converter', name: 'JPG converter', title: 'JPG converter: turn any picture into JPG, no upload', heading: 'Convert to JPG', kind: 'image', to: 'jpg',
     lead: 'Drop HEIC, PNG, WebP or other pictures here. JPG is already picked, and you can add many at once.',
     groups: [{ title: 'To JPG', from: [...PHOTOS, 'pdf'], to: 'jpg' }, { title: 'From JPG', from: ['jpg'] }],
-    next: ['compress-image', 'resize-image', 'crop-image'],
+    next: ['compress-image', 'image-upscaler', 'crop-image'],
   },
   {
     slug: 'jfif-to-jpg', name: 'JFIF to JPG', title: 'JFIF to JPG converter: free, no upload', heading: 'Convert JFIF to JPG', kind: 'image', to: 'jpg',
