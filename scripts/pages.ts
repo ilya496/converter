@@ -99,6 +99,10 @@ export function pages(): Plugin {
       // What every visitor gets on the first visit, for working offline: these files, and all files they cannot start without.
       const small = new Set(assets.filter((f) => /\/(index|rest|workspace|archivo-ui|convert\.worker|image|data)-/i.test(f)));
       for (const f of small) if (f.endsWith('.js')) for (const [, name] of readFileSync(dist + f, 'utf8').matchAll(/(?:from|import)\s*["']\.\/([^"']+\.js)["']/g)) small.add(`/assets/${name}`);
+      // A script does not start without its styles, which have the same name apart from the hash.
+      const chunk = (f: string) => f.replace(/-.{8}\.(js|css)$/, '');
+      const scripts = new Set([...small].filter((f) => f.endsWith('.js')).map(chunk));
+      for (const f of assets) if (f.endsWith('.css') && scripts.has(chunk(f))) small.add(f);
       writeFileSync(`${dist}/sw.js`, readFileSync('scripts/sw.js', 'utf8')
         .replace('__VERSION__', versions.digest('hex').slice(0, 12))
         .replace("'__ISOLATION__'", JSON.stringify(isolation(adsLive)))

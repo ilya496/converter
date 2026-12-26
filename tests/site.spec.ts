@@ -157,6 +157,8 @@ test('works offline right after the first visit', async ({ browser, baseURL, bro
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(baseURL!);
   await page.evaluate(() => navigator.serviceWorker.ready);
+  // The browser's own cache would hide files that are missing from the stored ones.
+  if (browserName === 'chromium') await (await context.newCDPSession(page)).send('Network.clearBrowserCache');
   await context.setOffline(true);
   await page.goto(`${baseURL}/png-to-jpg`);
   await expect(page.getByRole('heading', { name: 'Convert PNG to JPG', level: 1 })).toBeVisible();
