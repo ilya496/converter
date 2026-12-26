@@ -3,7 +3,7 @@ import { convert, warmUp } from './engines/run.ts';
 import { defaultTarget, FORMATS, groupOf, TARGETS, targetsFor, canResave, type GroupKey } from './formats.ts';
 import { route } from './route.svelte.ts';
 import { settingsFor, withDefaults } from './settings.ts';
-import { track } from './track.ts';
+import { track, trackFiles } from './track.ts';
 import { ConvertError, isAbort, type OutFile, type Settings, type Source } from './types.ts';
 
 let nextId = 1;
@@ -73,19 +73,22 @@ class Store {
     if (!files.length) return;
     this.checking += files.length;
     const added: Item[] = [];
+    let refused = 0;
     for (const file of files) {
       try {
         const twin = this.items.some((i) => i.file.name === file.name && i.file.size === file.size && i.file.lastModified === file.lastModified);
         if (twin) continue;
         const d = await detect(file);
         if (d.format) added.push(new Item(file, d.format, d.note));
-        else this.rejected.push({ id: nextId++, name: file.name, reason: d.reason!, hint: d.hint });
+        else { refused++; this.rejected.push({ id: nextId++, name: file.name, reason: d.reason!, hint: d.hint }); }
       } catch {
+        refused++;
         this.rejected.push({ id: nextId++, name: file.name, reason: 'This file could not be read.', hint: 'If it is a folder, open it and add the files inside.' });
       } finally {
         this.checking--;
       }
     }
+    trackFiles(added.map((i) => i.format), refused);
     for (const item of added) this.chooseTarget(item);
     this.items.push(...added);
     for (const item of added) void makeThumb(item);

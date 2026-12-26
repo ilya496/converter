@@ -267,6 +267,8 @@ test.describe('statistics', () => {
     });
     const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-image').click()]);
     expect(file.suggestedFilename()).toBe('Secret holiday.jpg');
+    expect(await events(page, 'add_file')).toEqual([{ file_format: 'mixed' }]);
+    expect(await events(page, 'save_result')).toEqual([{ file_format: 'jpg' }]);
 
     await page.getByRole('link', { name: 'All conversions' }).last().click();
     await expect.poll(async () => (await events(page, 'page_view')).map((e) => [e.page_title, e.page_location.replace(base, '')])).toEqual([
@@ -279,6 +281,40 @@ test.describe('statistics', () => {
     await page.reload();
     await expect.poll(async () => (await events(page, 'page_view')).length).toBe(1);
     await expect(page.getByTestId('consent')).toBeHidden();
+  });
+
+  test('the statistics tell a look from a real use: files chosen, refused, and results taken along', async ({ page, browserName }) => {
+    await google(page);
+    await page.goto(`${base}/compress-image`);
+    await page.getByRole('button', { name: 'Allow', exact: true }).click();
+    await expect.poll(async () => (await events(page, 'page_view')).length).toBe(1);
+    expect((await sent(page)).filter((e) => e[0] === 'event')).toHaveLength(1);
+
+    await page.getByTestId('file-input').setInputFiles([{ name: 'Secret diary.pdf', mimeType: 'application/pdf', buffer: readFileSync(fixture('text.pdf')) }]);
+    await expect.poll(() => events(page, 'add_file_refused')).toEqual([{}]);
+    expect(await events(page, 'add_file')).toEqual([]);
+
+    // At the highest quality the original is kept, together with its strange ending, which must not be counted.
+    await page.getByTestId('file-input').setInputFiles([{ name: 'Secret.holiday', mimeType: '', buffer: readFileSync(fixture('photo.jpg')) }]);
+    await expect.poll(() => events(page, 'add_file')).toEqual([{ file_format: 'jpg' }]);
+    await page.getByRole('slider').first().fill('100');
+    await expect(page.getByText('you keep the original')).toBeVisible();
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('save').click()]);
+    expect(file.suggestedFilename()).toBe('Secret.holiday');
+    expect(await events(page, 'convert')).toEqual([{ conversion: 'compress-image-jpg', result: 'done' }]);
+    expect(await events(page, 'save_result')).toEqual([{ file_format: 'other' }]);
+    expect(JSON.stringify(await sent(page))).not.toMatch(/secret|holiday|diary/i);
+
+    // Several results are one download, and copying counts like saving.
+    await page.goto(`${base}/crop-image`);
+    await add(page, 'photo.jpg', 'photo.png');
+    await expect.poll(() => events(page, 'add_file')).toEqual([{ file_format: 'mixed' }]);
+    await Promise.all([page.waitForEvent('download'), page.getByTestId('save').click()]);
+    expect(await events(page, 'save_result')).toEqual([{ file_format: 'zip' }]);
+    if (browserName !== 'chromium') return;
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByTestId('copy-picture').click();
+    await expect.poll(() => events(page, 'save_result')).toEqual([{ file_format: 'zip' }, { file_format: 'copied' }]);
   });
 
   test('the answer can be taken back, which stops the counting and removes the cookies', async ({ page }) => {

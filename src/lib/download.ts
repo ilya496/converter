@@ -1,8 +1,12 @@
 import { zip } from 'fflate';
+import { formatFromExt } from './formats.ts';
 import type { Job } from './store.svelte.ts';
+import { trackResult } from './track.ts';
 import type { OutFile } from './types.ts';
 
-export function save({ blob, name }: OutFile) {
+/** The ending can come from the visitor's own file name, so only known formats are counted by name. */
+export function save({ blob, name }: OutFile, as = formatFromExt(name) ?? 'other') {
+  trackResult(as);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
@@ -24,7 +28,7 @@ async function zipFiles(files: OutFile[]): Promise<Blob> {
 
 export async function saveAll(files: OutFile[], zipName: string) {
   if (files.length === 1) save(files[0]);
-  else if (files.length) save({ blob: await zipFiles(files), name: `${zipName}.zip` });
+  else if (files.length) save({ blob: await zipFiles(files), name: `${zipName}.zip` }, 'zip');
 }
 
 export async function downloadJobs(jobs: Job[], zipName: string) {

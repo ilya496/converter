@@ -53,7 +53,17 @@ Turning ads on changes two things. The strict security policy has to be opened u
 
 Google Analytics is on when `ANALYTICS` in `src/lib/site.ts` (or `VITE_GA_ID`) holds a measurement ID (`G-…`). Every visitor is asked first. Until they allow it, nothing is requested from Google and no cookie is set. "Cookie choices" at the bottom of each page changes the answer.
 
-The site sends two events: `page_view`, and `convert` with `conversion` (such as `heic-to-jpg` or `merge-pdf`) and `result` (`done` or `failed`). File names are never sent. Turn off "Enhanced measurement" for the web stream in Google Analytics: it would count page views twice.
+Google Analytics measures by itself how long a page is in view. The site sends these events, in the order of a visit:
+
+| Event | When | Details |
+| --- | --- | --- |
+| `page_view` | A page is opened | |
+| `add_file` | Files are chosen, once for all of them | `file_format`, or `mixed` |
+| `add_file_refused` | At least one of them cannot be used here | |
+| `convert` | A conversion or tool ends | `conversion` (such as `heic-to-jpg` or `merge-pdf`), `result` (`done` or `failed`) |
+| `save_result` | The result is downloaded, copied or shared | `file_format`, or `zip`, `copied`, `shared` |
+
+File names are never sent. To see the details in reports, `conversion`, `result` and `file_format` have to be added in Google Analytics under Admin → Custom definitions. Turn off "Enhanced measurement" for the web stream in Google Analytics: it would count page views twice.
 
 Under Admin → Consent settings, Google Analytics calls it urgent that all ad signals are "denied". That is correct as long as visitors are only asked about statistics, and the statistics are complete without them. Never set the ad signals to "granted" without asking visitors.
 

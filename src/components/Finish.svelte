@@ -7,6 +7,7 @@
   import { route } from '../lib/route.svelte.ts';
   import { session } from '../lib/session.svelte.ts';
   import { findTool, type Tool } from '../lib/tools.ts';
+  import { trackResult } from '../lib/track.ts';
   import type { OutFile } from '../lib/types.ts';
   import Icon from './Icon.svelte';
 
@@ -45,6 +46,7 @@
     try {
       // The browser wants to hear about it at once, while the picture is still being made.
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': copy!() })]);
+      trackResult('copied');
       copied = true;
       setTimeout(() => (copied = false), 2500);
     } catch (e) {

@@ -15,8 +15,8 @@
     <p>It also remembers your answer to the question about statistics, for 180 days. If you ask the signing tool to remember your signature, that picture is kept here too, until you remove it. Cookies are only set if you allow them, as described below. {SITE.name} has no accounts.</p>
 
     <h2>Statistics</h2>
-    <p>If you allow it, this site uses Google Analytics to learn how many people visit and what they convert. Until you allow it, nothing is requested from Google Analytics and it sets no cookies.</p>
-    <p>Google Analytics then receives the pages you open here, the site that brought you, your browser, device type, language and rough location, and for each conversion or tool its name, the formats and whether it worked, for example “HEIC to JPG, done”. It never receives your files, their names or what is in them. Your IP address reaches Google with each message, as with any website.</p>
+    <p>If you allow it, this site uses Google Analytics to learn how many people visit, how long they stay and which tools they use. Until you allow it, nothing is requested from Google Analytics and it sets no cookies.</p>
+    <p>Google Analytics then receives the pages you open here, the site that brought you, your browser, device type, language and rough location, how long a page was in view, and the steps you take with a tool. These steps are: that files were chosen or could not be used, the name of the conversion or tool and whether it worked, and that the result was saved, copied or shared, each with the format, for example “HEIC to JPG, done”. It never receives your files, their names or what is in them. Your IP address reaches Google with each message, as with any website.</p>
     <p>It recognizes a returning browser by two cookies, “_ga” and “_ga_{ANALYTICS.slice(2)}”, which last up to 180 days after your last visit. Google keeps the details of single visits for up to 14 months and may process them in the United States. The advertising features of Google Analytics are turned off here. Read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites that use its services</a>.</p>
     <p>The legal basis is your consent. You can take it back at any time with “Cookie choices” at the bottom of the page, which stops the counting and deletes the cookies. The converter works the same either way.</p>
   {:else}
@@ -45,7 +45,7 @@
   <h2>Your rights</h2>
   <p>Depending on where you live, you may have the right to see, correct or delete data about you, or to complain to your data protection authority. {ANALYTICS ? 'This site only holds such data if you allowed statistics, made a short link or have written to it.' : 'This site holds no such data unless you have made a short link or written to it.'}</p>
   <p>{#if SITE.owner}This site is run by {SITE.owner}.{' '}{/if}{#if SITE.email}Questions about privacy: <a href="mailto:{SITE.email}">{SITE.email}</a>.{:else}For questions about privacy, use the <a href="/contact">contact page</a>.{/if}</p>
-  <p class="muted">Last changed on 24 December 2026.</p>
+  <p class="muted">Last changed on 26 December 2026.</p>
 </article>
 
 <style>

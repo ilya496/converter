@@ -1,6 +1,7 @@
 import type { Component } from 'svelte';
 import { FORMATS } from './formats.ts';
 import type { Tool } from './tools.ts';
+import { trackFiles } from './track.ts';
 
 /** A file on the bench: what the tools work on. */
 export interface Piece { id: number; file: File; format: string; base: string }
@@ -92,6 +93,7 @@ class Bench {
     } finally {
       this.opening -= files.length;
     }
+    trackFiles(fresh.map((p) => p.format), files.length - fresh.length);
     if (!fresh.length) return;
     if (tool.many) this.pieces = [...this.pieces, ...fresh];
     else {

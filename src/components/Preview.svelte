@@ -12,6 +12,7 @@
   import { save } from '../lib/download.ts';
   import { fileSize } from '../lib/format-text.ts';
   import type { Job } from '../lib/store.svelte.ts';
+  import { trackResult } from '../lib/track.ts';
   import type { OutFile } from '../lib/types.ts';
 
   let { job }: { job: Job } = $props();
@@ -30,6 +31,7 @@
   async function copy(f: OutFile) {
     try {
       await navigator.clipboard.writeText(await f.blob.text());
+      trackResult('copied');
       copied = true;
       setTimeout(() => (copied = false), 2000);
     } catch {

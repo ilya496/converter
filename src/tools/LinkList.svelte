@@ -5,6 +5,7 @@
   import QrCode from '../components/QrCode.svelte';
   import { plural } from '../lib/format-text.ts';
   import { address, links, spokenAddress, type Saved } from '../lib/links.svelte.ts';
+  import { trackResult } from '../lib/track.ts';
 
   let shown = $state('');
   let asking = $state('');
@@ -16,6 +17,7 @@
 
   async function copy(l: Saved) {
     try { await navigator.clipboard.writeText(address(l.code)); } catch { return; }
+    trackResult('copied');
     copied = l.code;
     setTimeout(() => { if (copied === l.code) copied = ''; }, 2000);
   }

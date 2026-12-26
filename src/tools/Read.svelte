@@ -13,7 +13,7 @@
   import { FORMATS } from '../lib/formats.ts';
   import { LANGUAGES } from '../lib/languages.ts';
   import { shapePicture } from '../lib/pictures.ts';
-  import { track } from '../lib/track.ts';
+  import { track, trackResult } from '../lib/track.ts';
   import type { Block } from '../lib/doc/blocks.ts';
   import { follow as follow2 } from '../lib/zoom.svelte.ts';
 
@@ -219,12 +219,13 @@
       out += words[i].text;
       last = i;
     }
-    try { await navigator.clipboard.writeText(out); copiedPart = true; setTimeout(() => { copiedPart = false; area2 = null; }, 1200); } catch { problem = 'The browser blocked copying. Select the text at the side and copy it.'; }
+    try { await navigator.clipboard.writeText(out); trackResult('copied'); copiedPart = true; setTimeout(() => { copiedPart = false; area2 = null; }, 1200); } catch { problem = 'The browser blocked copying. Select the text at the side and copy it.'; }
   }
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(all);
+      trackResult('copied');
       copied = true;
       setTimeout(() => (copied = false), 1800);
       bench.unsaved = false;

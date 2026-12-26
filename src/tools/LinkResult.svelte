@@ -3,6 +3,7 @@
   import Icon from '../components/Icon.svelte';
   import QrCode from '../components/QrCode.svelte';
   import { address, spokenAddress, type Saved } from '../lib/links.svelte.ts';
+  import { trackResult } from '../lib/track.ts';
 
   let { url, made, again }: { url: string; made: Saved | null; again: () => void } = $props();
 
@@ -21,6 +22,7 @@
   async function copy() {
     try {
       await navigator.clipboard.writeText(address(made!.code));
+      trackResult('copied');
       copied = true;
       setTimeout(() => (copied = false), 2500);
     } catch {
@@ -32,7 +34,7 @@
     }
   }
   const shares = 'share' in navigator;
-  const share = () => void navigator.share({ url: address(made!.code) }).catch(() => {});
+  const share = () => void navigator.share({ url: address(made!.code) }).then(() => trackResult('shared')).catch(() => {});
 </script>
 
 <div class="words">
