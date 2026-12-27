@@ -37,7 +37,7 @@ export const HELP: Record<string, ToolHelp> = {
     description: 'Turn photos, screenshots and scanned PDFs into text you can copy, or into a searchable PDF. Free, and your files never leave your device.',
     steps: ['Drop a picture or a scanned PDF on the yellow area.', 'Check the language. The right one makes a big difference for accents and special letters.', 'Copy the text, or save it as a text file, a Word file or a searchable PDF.'],
     facts: ['It reads printed text in 12 languages. Handwriting usually does not work.', 'A searchable PDF looks like your scan, but you can select, copy and search the words.', 'The first time, about 5 MB have to download. After that it also works offline.'],
-    problems: [['There are many mistakes', 'Check the language first. Then use a sharper picture: straight, well lit and close up.'], ['Columns are mixed up', 'Drag across one column in the picture and copy it, then the next one.'], ['The photo is sideways', 'Press “Turn the picture” until the text is upright. It is read again right away.'], ['My PDF already has text', 'Then [PDF to Word](/pdf-to-docx) is faster and makes no reading mistakes.']],
+    problems: [['There are many mistakes', 'Check the language first. Then use a sharper picture: well lit and close up. A tilted page is made straight by itself.'], ['Columns are mixed up', 'Drag across one column in the picture and copy it, then the next one.'], ['The photo is sideways', 'Press “Turn the picture” until the text is upright. It is read again right away.'], ['My PDF already has text', 'Then [PDF to Word](/pdf-to-docx) is faster and makes no reading mistakes.']],
   },
   'compress-image': {
     description: 'Compress JPG, PNG, WebP and HEIC pictures by quality or to an exact size such as 200\u00a0KB. Free, no watermark, and your files never leave your device.',
@@ -84,7 +84,7 @@ export const HELP: Record<string, ToolHelp> = {
   'trim-audio': {
     description: 'Cut MP3, WAV, M4A and other audio files. Take out pieces, fade in and out, change volume and speed. Free, and nothing is uploaded.',
     steps: ['Drop your audio file on the yellow area. You see its sound wave.', 'Pull the yellow handles to the start and end you want. “Take out a piece” removes something from the middle.', 'Press Play to listen to what stays, then press Save.'],
-    facts: ['If you only cut the start and end, MP3, M4A, WAV and FLAC files are not converted, so the sound stays exactly as it was.', 'Voices and music keep their pitch when you change the speed.', 'The wave shows volume and fades before you save.'],
+    facts: ['If you only cut the start and end, M4A, WAV and FLAC files are not converted, so the sound stays exactly as it was. For MP3 files that is true when you only cut the end.', 'Voices and music keep their pitch when you change the speed.', 'The wave shows volume and fades before you save.'],
     problems: [['I need to hit the exact moment', 'Zoom in with the plus button, or click a handle and use the arrow keys. Each press moves it by a tenth of a second.'], ['The recording is very quiet', 'Move the volume above 100%. The wave shows how loud it gets.'], ['I want the sound of a video', 'Open the video in [Trim video](/trim-video) and save it as MP3.']],
   },
   'rotate-pdf': {

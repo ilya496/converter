@@ -50,7 +50,8 @@ test.describe('search engines', () => {
 
   test('the most used converters and tools have longer help', async () => {
     const popular = ['jpg-to-pdf', 'pdf-to-docx', 'pdf-to-jpg', 'docx-to-pdf', 'merge-pdf', 'compress-pdf', 'remove-background', 'heic-to-jpg', 'webp-to-png', 'mp4-to-mp3',
-      'wma-to-mp3', 'ogg-to-mp3', 'mkv-to-avi', 'mov-to-avi', 'flv-to-mp4', 'flv-to-avi', 'mpg-to-mp4', 'mpg-to-webm', 'tiff-to-pdf', 'docx-to-html', 'image-upscaler'];
+      'wma-to-mp3', 'ogg-to-mp3', 'mkv-to-avi', 'mov-to-avi', 'flv-to-mp4', 'flv-to-avi', 'mpg-to-mp4', 'mpg-to-webm', 'tiff-to-pdf', 'docx-to-html', 'image-upscaler',
+      'compress-image', 'crop-image', 'resize-image', 'split-pdf', 'image-to-text', 'trim-video', 'trim-audio', 'xlsx-to-pdf'];
     for (const slug of popular) expect(EXTRA[slug]?.guides?.length, slug).toBeGreaterThan(2);
     const links = new Set<string>();
     for (const [slug, extra] of Object.entries(EXTRA)) {
@@ -75,6 +76,13 @@ test.describe('search engines', () => {
     for (const [slug, help] of Object.entries(HELP))
       for (const text of [...help.steps, ...help.facts, ...help.problems.map((p) => p[1])])
         for (const p of pieces(text)) if (p.href) expect((await get(p.href)).status, `${slug}: ${p.href}`).toBe(200);
+  });
+
+  test('every page links to every tool and group converter', async () => {
+    for (const path of ['/heic-to-jpg', '/yaml-to-toml', '/merge-pdf', '/mp4-converter', '/about']) {
+      const html = await (await get(path)).text(), nav = html.slice(html.indexOf('aria-label="All tools"'));
+      for (const t of [...TOOLS, ...HUBS]) expect(nav, `${path}: ${t.slug}`).toContain(`href="/${t.slug}"`);
+    }
   });
 
   test('following links from the home page reaches everything, without redirects', async () => {

@@ -29,7 +29,7 @@ export type PdfLevel = 'sharp' | 'balanced' | 'small' | 'tiny';
 export interface Stamp { page: number; x: number; y: number; width: number; height: number; angle: number; png: ArrayBuffer }
 
 /** Invisible text for a page of the source, or for a picture that becomes a page. */
-export interface TextLayer { page?: number; /** Turns the page for good, as it was turned for reading. */ turn?: number; image?: Blob; width: number; height: number; text?: ArrayBuffer }
+export interface TextLayer { page?: number; /** Turns the page for good, as it was turned for reading. */ turn?: number; /** The page was read after turning it by this much more, in degrees. The page itself stays as it is. */ tilt?: number; image?: Blob; width: number; height: number; text?: ArrayBuffer }
 
 export type Payload =
   | { op: 'warm'; image: boolean; heic: boolean; data: boolean }

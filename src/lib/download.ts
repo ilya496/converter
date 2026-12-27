@@ -1,4 +1,4 @@
-import { zip } from 'fflate';
+import { zip, type ZipOptions } from 'fflate';
 import { formatFromExt } from './formats.ts';
 import type { Job } from './store.svelte.ts';
 import { trackResult } from './track.ts';
@@ -15,13 +15,15 @@ export function save({ blob, name }: OutFile, as = formatFromExt(name) ?? 'other
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }
 
+/** Marked as made on Unix. Some programs on Linux read names with special letters wrongly otherwise. */
+const UNIX: ZipOptions = { level: 0, os: 3, attrs: 0o644 << 16 };
 async function zipFiles(files: OutFile[]): Promise<Blob> {
-  const entries: Record<string, [Uint8Array, { level: 0 }]> = {};
+  const entries: Record<string, [Uint8Array, ZipOptions]> = {};
   for (const f of files) {
     const dot = f.name.lastIndexOf('.');
     let name = f.name;
     for (let n = 2; name in entries; n++) name = `${f.name.slice(0, dot)} (${n})${f.name.slice(dot)}`;
-    entries[name] = [new Uint8Array(await f.blob.arrayBuffer()), { level: 0 }];
+    entries[name] = [new Uint8Array(await f.blob.arrayBuffer()), UNIX];
   }
   return new Promise((ok, fail) => zip(entries, (e, data) => (e ? fail(e) : ok(new Blob([data as Uint8Array<ArrayBuffer>], { type: 'application/zip' })))));
 }

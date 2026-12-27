@@ -1,7 +1,9 @@
 <script lang="ts">
   /** Everything below the converter. It is plain text and links, so visitors get it as finished HTML without its script. */
+  import { HUBS } from '../lib/hubs.ts';
   import { route } from '../lib/route.svelte.ts';
   import { adsLive, ANALYTICS, SITE } from '../lib/site.ts';
+  import { TOOLS } from '../lib/tools.ts';
   import About from './About.svelte';
   import AdSlot from './AdSlot.svelte';
   import Contact from './Contact.svelte';
@@ -9,6 +11,12 @@
   import Guide from './Guide.svelte';
   import Privacy from './Privacy.svelte';
   import ToolGuide from './ToolGuide.svelte';
+
+  /** Links to every tool, so that visitors and search engines find them from anywhere. */
+  const pick = (group: string) => TOOLS.filter((t) => t.group === group);
+  const groups: { name: string; list: { slug: string; name: string }[] }[] = [
+    { name: 'PDF', list: pick('PDF') }, { name: 'Pictures', list: pick('Pictures') }, { name: 'Video and sound', list: [...pick('Video and sound'), ...pick('Links')] }, { name: 'Converters', list: HUBS },
+  ];
 </script>
 
 <div class="page">
@@ -30,6 +38,12 @@
   {/if}
 
   {#if route.converts || route.tool}<AdSlot index={route.kind === 'home' ? 0 : 1} />{/if}
+
+  {#if route.kind !== 'home'}
+    <nav class="all" aria-label="All tools">
+      {#each groups as g (g.name)}<div><h2>{g.name}</h2><ul>{#each g.list as t (t.slug)}<li><a href="/{t.slug}">{t.name}</a></li>{/each}</ul></div>{/each}
+    </nav>
+  {/if}
 
   <footer>
     <a href="/">Home</a>
@@ -53,6 +67,11 @@
   main > :global(.text .lead) { font-size: 1.1rem; }
   main > :global(.text h2) { margin-top: var(--s4); font-size: 1.25rem; font-weight: 750; }
   main > :global(.text .muted) { color: var(--muted); font-size: 0.95rem; }
+  .all { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--s5) var(--s4); padding-top: var(--s5); border-top: 1px solid var(--line); }
+  .all h2 { margin-bottom: var(--s1); font-size: 1rem; font-weight: 750; }
+  .all ul { list-style: none; padding: 0; margin: 0; }
+  .all a { display: inline-flex; align-items: center; min-height: 2.1rem; color: var(--muted); text-decoration: none; }
+  .all a:hover { color: var(--ink); text-decoration: underline; }
   footer { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); padding-top: var(--s5); border-top: 1px solid var(--line); }
   footer a, footer button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--muted); text-decoration: none; cursor: pointer; }
   footer a:hover, footer button:hover { color: var(--ink); text-decoration: underline; }

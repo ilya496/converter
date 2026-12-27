@@ -99,10 +99,10 @@ async function read(p: Extract<Payload, { op: 'data' }>, notes: string[]): Promi
       console.warn(e);
       throw new ConvertError('This spreadsheet could not be opened.', 'It may be password protected or damaged. Open it in Excel, save a new copy without a password, and try that.');
     }
-    const tables = sheets
-      .map((s) => ({ name: s.sheet, rows: s.data.map((r) => r.map(cell)) }))
-      .filter((t) => t.rows.length);
-    if (!tables.length) throw new ConvertError('This spreadsheet has no data in it.');
+    let tables = sheets.map((s) => ({ name: s.sheet, rows: s.data.map((r) => r.map(cell)) }));
+    if (p.target === 'pdf') tables = await visible(buf, tables, notes);
+    tables = tables.filter((t) => t.rows.length);
+    if (!tables.length) throw new ConvertError('This spreadsheet has no data in it.', p.target === 'pdf' ? 'Hidden sheets, rows and columns are left out. Show them in Excel first if you need them.' : undefined);
     return { tables };
   }
 
@@ -177,12 +177,31 @@ function typeColumns(rows: string[][]): Row[] {
   return rows.map((r, y) => (y ? r.map((v, x) => (v && kinds[x] !== 'string' ? typed(v) : v)) : r));
 }
 
+/** A PDF is made for other people, so it only gets what Excel shows. */
+async function visible(buf: ArrayBuffer, tables: Table[], notes: string[]): Promise<Table[]> {
+  const hidden = (await import('./hidden.ts')).hiddenIn(buf);
+  let left = 0;
+  const full = (r: Row) => r.some((v) => v !== null && v !== '');
+  const out = tables.flatMap((t) => {
+    const h = hidden.get(t.name);
+    if (!h) return [t];
+    if (h.sheet) { left += t.rows.some(full) ? 1 : 0; return []; }
+    if (!h.rows.size && !h.columns.size) return [t];
+    left += t.rows.some((r, y) => (h.rows.has(y) ? full(r) : full(r.filter((_, x) => h.columns.has(x))))) ? 1 : 0;
+    return [{ name: t.name, rows: t.rows.filter((_, y) => !h.rows.has(y)).map((r) => r.filter((_, x) => !h.columns.has(x))) }];
+  });
+  if (left) notes.push('Hidden sheets, rows or columns were left out, as Excel does it');
+  return out;
+}
+
 function cell(v: unknown): Scalar {
   if (v instanceof Date) {
     const iso = v.toISOString();
     if (iso.startsWith('1899-12-31') || iso.startsWith('1904-01-01')) return iso.slice(11, 19);
     return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso.slice(0, 19).replace('T', ' ');
   }
+  // Sums such as 0.1 + 0.2 have a tiny error at the end. Excel shows 15 digits, which hides it.
+  if (typeof v === 'number') return Number(v.toPrecision(15));
   return v === undefined ? null : (v as Scalar);
 }
 

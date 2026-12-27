@@ -126,6 +126,21 @@ test('spreadsheet columns keep leading zeros and one type', async ({ page }) => 
   expect(unzip(xlsx, 'xl/worksheets/sheet1.xml')).toContain('<v>34</v>');
 });
 
+test('what is hidden in Excel stays out of the PDF, and numbers have no tails', async ({ page }) => {
+  await add(page, 'hidden.xlsx');
+  const out = pdfText(await convertAndSave(page, 'pdf', 'b-hidden'));
+  for (const w of ['Chair', '49.9', 'Lamp']) expect(out).toContain(w);
+  for (const w of ['Cost', '11.5', 'Sofa', 'Salaries', 'Anna', '5000']) expect(out).not.toContain(w);
+  expect(out).toMatch(/27338\.85(?!\d)/);
+  await expect(page.getByText('Hidden sheets, rows or columns were left out')).toBeVisible();
+  // For work with the data, everything is there.
+  await page.goto('/');
+  await add(page, 'hidden.xlsx');
+  const all = JSON.parse(text(await convertAndSave(page, 'json', 'b-hidden')));
+  expect(all['Prices & more']).toHaveLength(3);
+  expect(JSON.stringify(all)).toContain('Salaries');
+});
+
 test('old Windows text encoding is read correctly', async ({ browser }) => {
   const page = await (await browser.newContext({ locale: 'cs-CZ' })).newPage();
   await page.goto('/');

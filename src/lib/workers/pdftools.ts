@@ -2,6 +2,7 @@
 import { degrees, PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, rgb, StandardFonts, type PDFPage } from '@cantoo/pdf-lib';
 import { ConvertError } from '../types.ts';
 import type { Payload, PdfFile, Report, WorkerResult } from './shared.ts';
+import { grown } from '../skew.ts';
 
 const N = (s: string) => PDFName.of(s);
 
@@ -155,11 +156,12 @@ export async function layer(p: Extract<Payload, { op: 'layer' }>, report: Report
     }
     if (!l.text) continue;
     const [text] = await doc.embedPdf(l.text, [0]);
-    const box = page.getCropBox(), turn = ((page.getRotation().angle % 360) + 360) % 360;
-    // The text was read from the page as it is shown, which can be turned compared to how it is stored.
-    const [x, y] = turn === 90 ? [box.x + box.width, box.y] : turn === 180 ? [box.x + box.width, box.y + box.height] : turn === 270 ? [box.x, box.y + box.height] : [box.x, box.y];
-    const [width, height] = turn % 180 ? [box.height, box.width] : [box.width, box.height];
-    page.drawPage(text, { x, y, width, height, rotate: degrees(turn) });
+    const box = page.getCropBox(), turn = ((page.getRotation().angle % 360) + 360) % 360, tilt = l.tilt ?? 0;
+    // The text was read from the page as it is shown, which can be turned compared to how it is stored. Both have the same middle.
+    const [width, height] = grown(...((turn % 180 ? [box.height, box.width] : [box.width, box.height]) as [number, number]), tilt);
+    const a = ((turn + tilt) * Math.PI) / 180, [cos, sin] = [Math.cos(a), Math.sin(a)];
+    const x = box.x + box.width / 2 - (width * cos - height * sin) / 2, y = box.y + box.height / 2 - (width * sin + height * cos) / 2;
+    page.drawPage(text, { x, y, width, height, rotate: degrees(turn + tilt) });
   }
   return { files: [{ blob: new Blob([(await doc.save()) as Uint8Array<ArrayBuffer>], { type: 'application/pdf' }) }], notes: [] };
 }

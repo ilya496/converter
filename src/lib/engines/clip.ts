@@ -112,6 +112,8 @@ async function orFfmpeg(first: () => Promise<Blob | null>, then: () => Promise<B
 
 const stamp = (s: number) => `${Math.floor(s / 60)}.${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+const MP3_RATES = [64, 80, 96, 112, 128, 160, 192, 224, 256, 320].map((n) => n * 1000);
+
 /** exact: cut at the very moment. Otherwise the video is copied, which starts at the last complete picture before it. */
 export async function trim(src: Source, start: number, end: number, exact: boolean, ctx: Ctx): Promise<Output> {
   const target = src.format;
@@ -129,7 +131,14 @@ export async function trim(src: Source, start: number, end: number, exact: boole
         const { averageBitrate } = await track.computePacketStats(300);
         return { forceTranscode: true, quality: new mb.Quality({ bitrate: Math.round(Math.max(400_000, averageBitrate * 1.35)) }), ...(['mp4', 'mov'].includes(target) ? { codec: 'avc' } : {}) };
       } : {},
-      ...(['mp4', 'mov'].includes(target) ? { audio: async (track) => (['aac', 'mp3'].includes((await track.getCodec()) ?? '') ? {} : { codec: 'aac' }) } : {}),
+      audio: async (track) => {
+        const codec = await track.getCodec();
+        if (['mp4', 'mov'].includes(target)) return ['aac', 'mp3'].includes(codec ?? '') ? {} : { codec: 'aac' };
+        // An MP3 needs the quarter of a second before the cut, and has no way to skip it. So it is made again, except when only the end is cut.
+        if (target !== 'mp3' || codec !== 'mp3' || start <= 0.15) return {};
+        const [{ averageBitrate }, rate] = [await track.computePacketStats(300), await track.getSampleRate()];
+        return { quality: new mb.Quality({ bitrate: Math.min(rate < 32_000 ? 160_000 : 320_000, MP3_RATES.find((r) => r >= averageBitrate * 1.4) ?? 320_000) }) };
+      },
     }, src, target, 'Cutting', ctx),
     () => viaFfmpeg(src, target, {}, ctx, { before: ['-ss', String(start)], length: end - start, after: exact || !video ? (target === 'aac' ? ['-vn', '-c:a', 'aac', '-b:a', '192k'] : ffmpegArgs(target, {}, target)) : ['-c', 'copy', ...(['mp4', 'mov', 'm4a'].includes(target) ? ['-movflags', '+faststart'] : [])] }),
     ctx,

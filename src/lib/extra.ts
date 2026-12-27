@@ -1099,6 +1099,371 @@ export const EXTRA: Record<string, Extra> = {
       ['The place and date of my photo are gone', 'The result is a new file, without the details that cameras add. Keep the original if you need them.'],
     ],
   },
+  'compress-image': {
+    choose: [
+      'Use it when an upload form, an email or a website refuses a picture because the file is too large.',
+      'If the form also asks for a certain width and height, use [Resize image](/resize-image) first and compress after that.',
+      'Keep the original. What compression takes away cannot be brought back.',
+    ],
+    settings: [
+      '“By quality” starts at 75, which suits photos on a screen. Pick 90 for prints. Below 50, skies and smooth walls start to show blocks.',
+      '“To a size” finds the best quality that fits. If the quality would get too low, it makes the picture smaller instead.',
+      'WebP files are smaller than JPG at the same quality. Every current browser opens them, but some upload forms and older programs do not.',
+      '“Longest side” with 1920 pixels saves more than going down to quality 50, and it is enough for a full screen.',
+    ],
+    sizes: {
+      about: 'Two photos from an iPhone 13, both with 12 megapixels:',
+      table: [['Setting', 'Photo 1', 'Photo 2'], ['Original', '3.7 MB', '7.1 MB'], ['Quality 90', '2.7 MB', '2.8 MB'], ['Quality 75', '1.3 MB', '1.5 MB'], ['Quality 50', '0.8 MB', '1.0 MB'], ['WebP, quality 75', '0.9 MB', '1.0 MB'], ['1920 pixels, quality 75', '0.3 MB', '0.4 MB']],
+      note: 'A screenshot saved as PNG went from 118 KB to 45 KB and stayed a PNG.',
+    },
+    compare: {
+      title: 'What fits into a size limit',
+      about: 'How many pixels were left of the same two photos when only the limit was set:',
+      table: [['Limit', 'Photo 1', 'Photo 2'], ['2 MB', '4032 × 3024, all', '4032 × 3024, all'], ['1 MB', '4032 × 3024, all', '4032 × 3024, all'], ['500 KB', '3437 × 2578', '2730 × 2048'], ['200 KB', '1957 × 1467', '1726 × 1295'], ['100 KB', '1307 × 980', '1112 × 834'], ['50 KB', '944 × 708', '787 × 590']],
+      note: 'Photos with many small details, such as leaves or gravel, need more room than plain ones.',
+    },
+    guides: [
+      { title: 'Get a photo under 200 KB for a form', steps: [
+        'Drop the photo here and choose “To a size”.',
+        'Press 200 KB, or type the limit of your form.',
+        'Pick JPG under “Save as”, because nearly every form accepts it.',
+        'Drag the line across the face or the text to check it, then download.',
+      ] },
+      { title: 'Send holiday photos by email', steps: [
+        'Drop all of them here at once.',
+        'Set the longest side to 1920 pixels and leave the quality at 75.',
+        'Press Download. You get one ZIP file, and the page shows how much smaller it became.',
+      ] },
+      { title: 'Make a website load faster', steps: [
+        'Find out how wide the picture is shown, and pick the next larger number under “Longest side”.',
+        'Choose WebP and quality 75.',
+        'Look at the result at 100%, then replace the old file.',
+      ] },
+    ],
+    problems: [
+      ['Text in my screenshot got blurry', 'JPG is made for photos. Save screenshots as PNG, or as WebP with quality 90.'],
+      ['The colors of my PNG look striped', 'A compressed PNG has fewer colors, and that shows in soft shadows and skies. Choose WebP instead. It keeps the transparency too.'],
+      ['The form still refuses the file', 'Check its other rules. Many forms want JPG only, or a certain width and height.'],
+    ],
+  },
+  'crop-image': {
+    choose: [
+      'Use it to cut away the edges of a photo, to get a certain shape, or to cut out a round profile picture.',
+      'If the whole picture should stay and only the number of pixels has to change, use [Resize image](/resize-image).',
+      'To cut around a person or a thing, use [Remove background](/remove-background).',
+    ],
+    settings: [
+      'Pick a shape such as 4:5 and the frame keeps it while you pull. Press the same shape again to lay it on its side.',
+      '“Trim” finds the empty edges of a scan or a screenshot and cuts them off.',
+      'Zoom in with the plus button before you place the frame on a fine line. The arrow keys move it step by step.',
+    ],
+    sizes: {
+      about: 'What is left of a 12-megapixel photo (4032 × 3024, 3.7 MB) when each shape is as large as possible:',
+      table: [['Shape', 'Pixels', 'Size'], ['1:1, square', '3024 × 3024', '2.1 MB'], ['4:5, post', '2419 × 3024', '1.7 MB'], ['9:16, story', '1701 × 3024', '1.2 MB'], ['16:9, screen', '4032 × 2268', '2.4 MB'], ['Circle, PNG', '3024 × 3024', '14.1 MB'], ['Circle, WebP', '3024 × 3024', '1.7 MB'], ['Circle, PNG, 800 pixels wide', '800 × 800', '1.1 MB']],
+    },
+    compare: {
+      title: 'Which shape for what',
+      about: 'The usual shapes, with the pixels that these places ask for:',
+      table: [['For', 'Shape', 'Pixels'], ['Instagram post', '4:5', '1080 × 1350'], ['Story, reel or TikTok', '9:16', '1080 × 1920'], ['YouTube cover', '16:9', '1280 × 720'], ['Profile picture', '1:1', '400 × 400'], ['Photo print, 10 × 15 cm', '2:3', '1181 × 1772'], ['Passport photo, many countries', '35 × 45 mm', '413 × 531']],
+      note: 'All of them are in the list “Ready-made sizes”. Pick one, and the frame gets the right shape.',
+    },
+    guides: [
+      { title: 'Make a round profile picture', steps: [
+        'Drop the photo and press Circle.',
+        'Move the circle over the face and pull its corner until there is some room around the hair.',
+        'Type 800 as the width, so that the file does not get too large.',
+        'Download it. The corners are see-through.',
+      ] },
+      { title: 'Crop many screenshots the same way', steps: [
+        'Add all of them and set the frame for the first one.',
+        'Press “Use this area for all pictures”.',
+        'Look through the small pictures below, correct single ones, and download them all.',
+      ] },
+      { title: 'Straighten a crooked horizon', steps: [
+        'Move the slider “Straighten” until the horizon or a wall is level.',
+        'The frame shrinks a little, so that no empty corner gets in.',
+        'Pick a shape if you need one, and download.',
+      ] },
+      { title: 'Get a passport photo', steps: [
+        'Open “Ready-made sizes” and pick the passport size of your country.',
+        'Pull the frame until the head has the height that your authority asks for.',
+        'Download it as JPG. If the file has to stay below a limit, send it to [Compress image](/compress-image).',
+      ] },
+    ],
+    problems: [
+      ['The file got larger after cropping', 'The cut picture is saved with high quality, and the original may have been compressed more. Send it to [Compress image](/compress-image).'],
+      ['The result is too small for a print', 'Cropping takes pixels away. Pull the frame larger, or send the result to the [Image upscaler](/image-upscaler).'],
+      ['Can others see what I cut off?', 'No. The file only holds what is inside the frame, and the place and the camera details are gone too.'],
+    ],
+  },
+  'resize-image': {
+    choose: [
+      'Use it when a website, a form or a print shop asks for a certain number of pixels.',
+      'If only the file is too large, [Compress image](/compress-image) keeps more of the picture.',
+      'To make a small picture larger and sharper, use the [Image upscaler](/image-upscaler).',
+    ],
+    settings: [
+      'Type only the width or only the height. The other number follows, so nothing gets stretched.',
+      'For two fixed numbers, press the lock between them. Then choose what happens to the rest: “Crop” cuts it off, “Borders” adds an edge, and “Stretch” pulls the picture into shape.',
+      'With “Borders” you can pick a color, a transparent edge, or a blurred copy of the picture.',
+    ],
+    sizes: {
+      about: 'A photo from an iPhone 13 (4032 × 3024, 3.7 MB) in other sizes, saved as JPG:',
+      table: [['New size', 'Pixels', 'File'], ['50%', '2016 × 1512', '0.73 MB'], ['25%', '1008 × 756', '0.19 MB'], ['4K screen', '3840 × 2160', '1.87 MB'], ['Full HD', '1920 × 1080', '0.47 MB'], ['Instagram post', '1080 × 1350', '0.31 MB'], ['Passport photo', '413 × 531', '57 KB'], ['Profile picture', '400 × 400', '42 KB']],
+      note: 'Half the width and half the height is a quarter of the pixels. That is why the file shrinks so quickly.',
+    },
+    compare: {
+      title: 'Pixels for paper',
+      about: 'For a sharp print you need 300 pixels for each inch (118 for each centimeter):',
+      table: [['Paper', 'Pixels'], ['A4', '2480 × 3508'], ['US Letter', '2550 × 3300'], ['Photo, 10 × 15 cm (4 × 6 in)', '1181 × 1772'], ['Passport photo, 35 × 45 mm', '413 × 531'], ['Passport photo, 2 × 2 in', '600 × 600']],
+    },
+    guides: [
+      { title: 'Fit a wide photo into a square post without cutting', steps: [
+        'Drop the photo and pick “Square post” from the ready-made sizes.',
+        'Choose “Borders”.',
+        'Pick the blurred picture or a color for the edge, then download.',
+      ] },
+      { title: 'Bring many pictures to the same width', steps: [
+        'Add all of them.',
+        'Type the width and leave the lock closed. Each picture keeps its own shape.',
+        'Press Download to get them all in one ZIP file.',
+      ] },
+      { title: 'Reach the exact pixels of a form', steps: [
+        'Open the lock between width and height, and type both numbers.',
+        'Move the frame, so that the important part stays.',
+        'Save it as JPG. If there is also a limit in KB, send it to [Compress image](/compress-image) next.',
+      ] },
+    ],
+    problems: [
+      ['People look too thin or too wide', '“Stretch” is on. Choose “Crop” or “Borders” instead.'],
+      ['The form asks for centimeters, not pixels', 'Multiply the centimeters by 118. For 35 × 45 mm that makes 413 × 531 pixels.'],
+      ['The form asks for 300 DPI', 'DPI only says how large a picture is printed. What counts is the number of pixels, so use the table above.'],
+    ],
+  },
+  'split-pdf': {
+    choose: [
+      'Use “Pick pages” when you need a few pages out of a long file, or want to get rid of some.',
+      'Use “Cut apart” when one file should become several, such as a stack of scans or a book with chapters.',
+      'To only change the order or turn pages, use “Arrange”. To join files, use [Merge PDF](/merge-pdf).',
+    ],
+    settings: [
+      'Hold Shift and click to pick a whole range. “Odd” and “Even” help with scans from both sides of the paper.',
+      '“At chapters” appears when the PDF has bookmarks. Each part gets the name of its chapter.',
+      '“After every” cuts after a fixed number of pages, for example after every 2 for scanned sheets.',
+    ],
+    sizes: {
+      about: 'The 126-page tax guide of the US tax office (4.4 MB), taken apart in different ways:',
+      table: [['What you save', 'Files', 'All together'], ['Pages 1 to 3', '1', '1.7 MB'], ['Pages 5 to 20', '1', '0.4 MB'], ['After every 10 pages', '13', '5.9 MB'], ['At chapters', '16', '6.0 MB'], ['Every page', '126', '25.3 MB']],
+      note: 'Each one took about 4 seconds. The parts add up to more than the original, because fonts that all pages share are copied into every part. Page 1 is large because of its picture.',
+    },
+    compare: {
+      title: 'What happens to your pages',
+      about: 'Pages are copied, not converted:',
+      table: [['In your file', 'In the parts'], ['Text, pictures, links', 'The same as before'], ['Size and direction of a page', 'The same as before'], ['Password', 'Gone. You need it once, to open the file'], ['Certified digital signature', 'The picture may stay, but the signature is no longer valid']],
+    },
+    guides: [
+      { title: 'Send only one page of a contract', steps: [
+        'Drop the PDF here. “Pick pages” is already chosen.',
+        'Click the page, or type its number. The eye shows a page large.',
+        'Press Save. The file name says which pages are inside.',
+      ] },
+      { title: 'Take a stack of scanned letters apart', steps: [
+        'Choose “Cut apart”.',
+        'Click between two pages wherever a new letter starts. The parts are marked, so you see where each one begins.',
+        'Save. All letters come in one ZIP file.',
+      ] },
+      { title: 'Save a book as chapters', steps: [
+        'Choose “Cut apart” and press “At chapters”.',
+        'Remove cuts that you do not need by clicking them.',
+        'Save. The parts are numbered and carry the names of the chapters.',
+      ] },
+      { title: 'Remove an empty page', steps: [
+        'Click the empty page and choose “Remove picked”.',
+        'Check the number of pages that are left, next to the button.',
+        'Press Save.',
+      ] },
+    ],
+    problems: [
+      ['The button for chapters is missing', 'The PDF has no bookmarks. Click between the pages where the chapters start.'],
+      ['The file asks for a password', 'Type it once. It never leaves your device. If you do not know it, the file cannot be opened.'],
+      ['The page numbers do not match', 'The page counts from the first sheet, and many books start their own count later. Look at the small pictures, or add new numbers with “Page numbers”.'],
+    ],
+  },
+  'image-to-text': {
+    choose: [
+      'Use it for photos of letters, receipts and book pages, for screenshots, and for scanned PDFs.',
+      'If you can already select the text in your PDF, [PDF to Word](/pdf-to-docx) or [PDF to text](/pdf-to-txt) is faster and makes no mistakes.',
+      'For handwriting it is the wrong tool. It knows printed letters only.',
+    ],
+    settings: [
+      'Choose the language of the text, not your own. In a German text read as English, only 45 of 76 words were right.',
+      '“Keep every line break” suits poems, addresses and tables. Without it, the lines of a paragraph are joined.',
+      'Click a word in the picture to find it in the text. Words marked in red are worth checking.',
+    ],
+    sizes: {
+      about: 'The same printed page with 249 words, as pictures of different quality:',
+      table: [['Picture', 'Words read correctly'], ['Scan with 300 dots per inch', '249 of 249'], ['Scan with 150 dots per inch', '249 of 249'], ['Scan with 75 dots per inch', '246 of 249'], ['Tilted by 8 degrees', '249 of 249'], ['Photo at an angle, with a shadow', '249 of 249'], ['Blurry and grainy', '247 of 249']],
+      note: 'Each page took 1 to 2 seconds. Real photos of creased paper or small print come out worse, so read the text through once.',
+    },
+    compare: {
+      title: 'Which way to save it',
+      about: 'The same text can be saved in four ways:',
+      table: [['Button', 'Good for'], ['Copy text', 'Pasting it into an email or a chat'], ['Searchable PDF', 'Keeping the scan as it looks, but finding and copying words in it'], ['Word', 'Changing the text. The layout of the page is not copied'], ['Plain text', 'Notes and other programs']],
+    },
+    guides: [
+      { title: 'Turn a paper letter into text', steps: [
+        'Lay the paper flat near a window and take the photo from straight above.',
+        'Drop it here and choose the language of the letter.',
+        'Compare the words marked in red with the picture, and correct them in the box.',
+        'Press Copy text, or save a Word file.',
+      ] },
+      { title: 'Make a scanned PDF searchable', steps: [
+        'Drop the PDF here. All pages are read one after the other.',
+        'Press “Searchable PDF”.',
+        'Open the file and search for a word with Ctrl and F, or Cmd and F on a Mac.',
+      ] },
+      { title: 'Copy a phone number from a screenshot', steps: [
+        'Take the screenshot, open this page and press Ctrl and V, or Cmd and V on a Mac.',
+        'On a computer, drag across the number in the picture.',
+        'Press the copy button that appears.',
+      ] },
+    ],
+    problems: [
+      ['Nothing was found', 'The page may be upside down or sideways. Press “Turn the picture”. A tilted page is made straight by itself, up to about 18 degrees.'],
+      ['The table became a mess', 'It reads line by line and does not know cells. Tick “Keep every line break”, or drag across one column at a time.'],
+      ['It mixes up 0 and O, or 1 and l', 'They look alike in many fonts. Check account numbers, codes and prices with care.'],
+      ['My language is missing', 'English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Czech, Russian, Ukrainian and Turkish are there. For others, pick a related one with the same letters and expect mistakes in the accents.'],
+    ],
+  },
+  'trim-video': {
+    choose: [
+      'Use it to cut the start and end of a recording, to take out a piece, or to make an upright clip for a story.',
+      'If the whole video should stay and only the file is too large, use [Compress video](/compress-video).',
+      'It has no titles, music or effects. For those you need a real editing program.',
+    ],
+    settings: [
+      '“Exact” makes the video again and starts at the very picture you chose. “Instant” copies it, which takes less than a second but may start a little earlier.',
+      'As soon as you crop, change the speed or take out a piece, the video is made again. It gets a little more data than before, so you will hardly see a difference.',
+      '“Still” saves the picture you see as a PNG, in full size.',
+    ],
+    sizes: {
+      about: 'Two public films from the Blender Foundation, cut on a desktop computer:',
+      table: [['What was saved', 'Size', 'Time'], ['Trailer in Full HD, 52 seconds', '14.6 MB', ''], ['10 seconds of it, Instant', '3.7 MB', 'under 1 s'], ['10 seconds of it, Exact', '2.7 MB', '1 s'], ['10 seconds as a GIF, 480 pixels wide', '5.7 MB', '1 s'], ['10 seconds as an MP3', '0.4 MB', 'under 1 s'], ['Film, 10 minutes', '61.9 MB', ''], ['5 minutes of it, Instant', '31.7 MB', 'under 1 s']],
+      note: 'The GIF is larger than the video, although it is smaller on the screen and has no sound. Use one only where videos are not possible.',
+    },
+    guides: [
+      { title: 'Cut the start and end of a screen recording', steps: [
+        'Drop the video and pull the yellow handles.',
+        'Play it. You only see what stays.',
+        'Press Save.',
+      ] },
+      { title: 'Take a mistake out of the middle', steps: [
+        'Move to the mistake and press “Take out a piece”.',
+        'Pull the edges of the gap until only the mistake is gone. Zoom in with the plus button for fine cuts.',
+        'Play across the gap to check it, then save.',
+      ] },
+      { title: 'Make a story from a wide video', steps: [
+        'Choose 9:16 under “Picture”.',
+        'Drag the frame over the person or thing that matters.',
+        'Shorten it to the length that the app allows, and save it as MP4.',
+      ] },
+      { title: 'Turn a moment into a GIF', steps: [
+        'Pick a part of 2 to 5 seconds.',
+        'Choose GIF under “Save as”.',
+        'If it is too large, take a shorter part.',
+      ] },
+    ],
+    problems: [
+      ['The first pictures are frozen or black', 'That can happen with “Instant”, because the video cannot start everywhere. Choose “Exact”.'],
+      ['It has to be converted first', 'Browsers cannot play AVI, WMV, FLV and some MOV files. They become an MP4 first, and then you can cut that.'],
+      ['The crop cuts off a moving person', 'The frame stays in one place for the whole video. Pick a wider shape, or cut the video into parts and crop each one.'],
+    ],
+  },
+  'trim-audio': {
+    choose: [
+      'Use it for ringtones, voice memos, interviews and recordings with silence at the start.',
+      'If you only need another format, [WAV to MP3](/wav-to-mp3) and the other converters are quicker.',
+      'It works on one file at a time and does not mix two sounds.',
+    ],
+    settings: [
+      'Fades of 1 to 3 seconds make a cut in the middle of a song sound planned.',
+      'The volume goes up to 300%. Parts that would get too loud are held back, so they do not crackle.',
+      'Speeds of 1.25× and 1.5× suit lectures. Voices keep their pitch.',
+    ],
+    sizes: {
+      about: 'The sound of a 10-minute film. From each file, 30 seconds from the middle were cut out:',
+      table: [['Format', 'Whole', '30 seconds'], ['MP3, 192 kbps', '14.3 MB', '1.2 MB, 320 kbps'], ['M4A, 160 kbps', '12.0 MB', '0.6 MB, copied'], ['WAV', '105.2 MB', '5.3 MB, copied']],
+      note: 'Each one took less than a second. An MP3 needs the quarter of a second before the cut, so it is made again when you cut its start. It gets up to 1.7 times the data, so that it sounds the same.',
+    },
+    guides: [
+      { title: 'Make a ringtone', steps: [
+        'Drop the song and pull the handles around the best 20 to 30 seconds.',
+        'Set “Fade in” to 1 second and “Fade out” to 2.',
+        'Save it as MP3 for Android. For an iPhone, save it as M4A and set it as a ringtone with GarageBand.',
+      ] },
+      { title: 'Clean up an interview', steps: [
+        'Look for flat places in the wave. That is silence.',
+        'Move there and press “Take out a piece”, then pull its edges.',
+        'Press Play. It jumps over the gaps, so you hear the result right away.',
+        'Save it. All parts are joined.',
+      ] },
+      { title: 'Make a quiet voice memo louder', steps: [
+        'Drop the memo and move the volume to 200%.',
+        'Watch the wave. It should nearly fill the height.',
+        'Listen to the loudest part, then save.',
+      ] },
+    ],
+    problems: [
+      ['The MP3 got larger than I expected', 'When the start is cut, the MP3 is made again with more data than before. Cut only the end, or save it as M4A.'],
+      ['I hear a click at the cut', 'The sound was cut in the middle of a wave. Set a fade of half a second.'],
+      ['WMA and AMR files take longer to open', 'Browsers do not know them, so they are converted first. After that, everything works as usual.'],
+      ['The title still says the name of the whole song', 'Title, artist and cover picture of an MP3 stay in the file. Change the title in your music player.'],
+    ],
+  },
+  'xlsx-to-pdf': {
+    choose: [
+      'Use it for lists and tables that others should read but not change, when you have no Excel at hand, or for many files at once.',
+      'It writes a clean table of its own. If colors, charts or your page setup matter, make the PDF in Excel: File, Save As, and pick PDF as the type.',
+      'A table in Google Sheets needs no converter. Use File, Download, PDF.',
+    ],
+    settings: [
+      'Leave “Direction” on “Whatever fits”. Narrow tables stay upright, and wide ones get a page on its side.',
+      'Pick “Upright” for long lists with few columns. In the test below that saved 13 pages.',
+    ],
+    sizes: {
+      about: 'The financial sample from Microsoft, with 700 rows and 16 columns (83 KB):',
+      table: [['Direction', 'Pages in A4', 'PDF'], ['Whatever fits', '40, on their side', '276 KB'], ['Sideways', '40, on their side', '276 KB'], ['Upright', '27, upright', '251 KB']],
+      note: 'It took less than a second. The table is too wide for one page, so the last columns follow on pages of their own, with the first column repeated.',
+    },
+    compare: {
+      title: 'What arrives in the PDF',
+      about: 'Tested with a workbook that holds one of everything:',
+      table: [['In Excel', 'In the PDF'], ['Text and numbers', 'Yes, with up to 15 digits like in Excel'], ['Formulas', 'Their results'], ['Dates', 'Yes, written as 2026-12-20'], ['25% or 49.90 €', 'The bare number: 0.25 or 49.9'], ['Several sheets', 'Each one starts on a new page, under its name'], ['Hidden sheets, rows and columns', 'Left out, and the page tells you'], ['Merged cells', 'The text stands in the first cell'], ['Colors, bold text, borders', 'No'], ['Charts, pictures, comments', 'No']],
+    },
+    guides: [
+      { title: 'Send a price list', steps: [
+        'In Excel, write the currency into the heading, such as “Price in €”, because the sign next to each number is left out.',
+        'Hide the columns that customers should not see, and save the file.',
+        'Drop it here, convert it, and look through the PDF before you send it.',
+      ] },
+      { title: 'Print a wide table', steps: [
+        'Hide columns that you do not need. They are left out here too.',
+        'Choose “Sideways” and convert it.',
+        'If it still runs over several pages, tape them together. The first column is on every page, so the rows are easy to match.',
+      ] },
+      { title: 'Turn several workbooks into one PDF', steps: [
+        'Add all of them at once and convert them.',
+        'Unpack the ZIP file and drop the PDFs into [Merge PDF](/merge-pdf).',
+        'Put them in order and save.',
+      ] },
+    ],
+    problems: [
+      ['A column with formulas is empty', 'The file was made by another program and holds the formulas without results. Open it in Excel or LibreOffice once, save it, and convert it again.'],
+      ['Percentages look wrong', 'Excel stores 25% as 0.25, and that is what you see. In Excel, multiply by 100 in a column of its own, or make the PDF there.'],
+      ['A sheet is missing', 'Hidden and empty sheets are left out. In Excel, click a sheet tab with the right mouse button and choose Unhide.'],
+      ['My file ends in .xls', 'That is the format from before 2007, which is not supported. Open it in Excel, Google Sheets or LibreOffice and save it as .xlsx.'],
+    ],
+  },
 };
 
 /** Splits "see [this](/page)" into pieces of text and links. */

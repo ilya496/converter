@@ -13,6 +13,7 @@
   import { FORMATS } from '../lib/formats.ts';
   import { LANGUAGES } from '../lib/languages.ts';
   import { shapePicture } from '../lib/pictures.ts';
+  import { upright } from '../lib/skew.ts';
   import { track, trackResult } from '../lib/track.ts';
   import type { Block } from '../lib/doc/blocks.ts';
   import { follow as follow2 } from '../lib/zoom.svelte.ts';
@@ -22,7 +23,9 @@
   interface Leaf {
     id: string; piece: Piece; page?: number; status: 'waiting' | 'reading' | 'done' | 'failed'; progress: number; reading?: Reading;
     /** What the visitor typed over the result. */
-    edited?: string; url?: string; image?: Blob; width: number; height: number; points: [number, number]; had?: boolean; turn?: number;
+    edited?: string; url?: string; width: number; height: number; points: [number, number]; had?: boolean;
+    /** The page as it came, and as it is read: upright and straight. */
+    raw?: Blob; image?: Blob; /** Quarter turns to the right, in degrees. */ turn?: number; /** How far it was turned to make its lines straight. */ tilt?: number;
   }
   let leaves = $state<Leaf[]>([]);
   const locked = new SvelteMap<number, { wrong: boolean }>();
@@ -87,22 +90,23 @@
     } else {
       const out = await shapePicture(l.piece, { target: 'jpg', quality: 92, longest: 3000 }, new AbortController().signal);
       ({ blob } = out); ({ width, height } = out.info);
-      l.points = [(width / Math.max(width, height)) * 842, (height / Math.max(width, height)) * 842];
     }
-    Object.assign(l, { image: blob, width, height, url: URL.createObjectURL(blob) });
+    l.raw = blob;
+    if (l.had) Object.assign(l, { image: blob, width, height, url: URL.createObjectURL(blob) });
+    else await straighten(l);
+  }
+  /** Photos of paper are rarely straight, and even a slight tilt makes the words unreadable for the engine. */
+  async function straighten(l: Leaf) {
+    const { image, width, height, tilt } = await upright(l.raw!, (l.turn ?? 0) / 90), old = l.url, long = Math.max(width, height);
+    Object.assign(l, { image, width, height, tilt, url: URL.createObjectURL(image), points: [(width / long) * 842, (height / long) * 842] });
+    if (old) URL.revokeObjectURL(old);
   }
 
   /** Sideways photos cannot be read, so the picture is turned and read again. */
   async function turn(l: Leaf) {
-    const bitmap = await createImageBitmap(l.image!), c = document.createElement('canvas'), x = c.getContext('2d')!;
-    c.width = bitmap.height; c.height = bitmap.width;
-    x.translate(c.width, 0);
-    x.rotate(Math.PI / 2);
-    x.drawImage(bitmap, 0, 0);
-    bitmap.close();
-    const image = (await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.93)))!, old = l.url;
-    Object.assign(l, { image, url: URL.createObjectURL(image), width: c.width, height: c.height, points: [l.points[1], l.points[0]], turn: ((l.turn ?? 0) + 90) % 360, status: 'waiting', progress: 0, reading: undefined, edited: undefined });
-    if (old) URL.revokeObjectURL(old);
+    l.turn = ((l.turn ?? 0) + 90) % 360;
+    await straighten(l);
+    Object.assign(l, { status: 'waiting', progress: 0, reading: undefined, edited: undefined });
     pump();
   }
 
@@ -245,7 +249,7 @@
       } else {
         // Files stay as they are and get a layer of text. Pictures become pages of one PDF.
         for (const p of pieces.filter((x) => x.format === 'pdf' && done.some((l) => l.piece === x || l.piece.id === x.id))) {
-          const pages = done.filter((l) => l.piece.id === p.id).map((l) => ({ page: l.page! - 1, turn: l.turn, width: 0, height: 0, text: l.reading!.layer }));
+          const pages = done.filter((l) => l.piece.id === p.id).map((l) => ({ page: l.page! - 1, turn: l.turn, tilt: l.tilt, width: 0, height: 0, text: l.reading!.layer }));
           const out = await inWorker({ op: 'layer', source: { file: p.file, password: pdfs.get(p.id)!.password }, pages }, quiet);
           save({ name: `${p.base} - searchable.pdf`, blob: out.files[0].blob });
         }
@@ -309,6 +313,7 @@
               {#if leaf.had}This page had real text already, so nothing had to be read.
               {:else if count && leaf.reading!.sure < 70}Many words are uncertain. Check the language, or use a sharper picture.
               {:else if leaf.reading!.words.some((w) => w.sure < 60)}Words marked in red are worth checking.{/if}
+              {#if leaf.tilt}The page was tilted, so it was made straight first.{/if}
               {#if leaf.reading!.words.length}<span class="mouse">Drag across the picture to copy only a part.</span>{/if}
             </p>
           {:else if leaf.status === 'failed'}<p class="empty" role="alert">This page could not be read. Check your internet connection the first time, then choose the language again to retry.</p>

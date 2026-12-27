@@ -407,6 +407,28 @@ test.describe('Image to text', () => {
     if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Garden plan');
   });
 
+  test('a tilted page is made straight, and the words of a tilted scan lie where they are seen', async ({ page }) => {
+    const tilted = join(OUT, 't-tilted.png'), scan = join(OUT, 't-tilted.pdf');
+    run('magick', fixture('letter.png'), '-background', 'white', '-rotate', '6', tilted);
+    run('magick', tilted, '-density', '100', scan);
+    await open(page, 'image-to-text', tilted);
+    await expect(page.getByTestId('text')).toHaveValue(/The apple tree stands next to the old stone wall\./, { timeout: 40_000 });
+    await expect(page.getByText('it was made straight first')).toBeVisible();
+    await open(page, 'image-to-text', scan);
+    await expect(page.getByTestId('text')).toHaveValue(/The apple tree/, { timeout: 40_000 });
+    const words = run('pdftotext', '-bbox', await keep(page, 'tilted', page.getByTestId('save-pdf')), '-');
+    const at = (word: string) => { const m = new RegExp(`xMin="([\\d.]+)" yMin="([\\d.]+)" xMax="([\\d.]+)" yMax="([\\d.]+)">${word}<`).exec(words)!; return { x: (Number(m[1]) + Number(m[3])) / 2, y: (Number(m[2]) + Number(m[4])) / 2 }; };
+    // Along a line, the words go down by 6 degrees, as on the scan.
+    const [a, b] = [at('apple'), at('next')];
+    expect(Math.abs((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI - 6)).toBeLessThan(1.5);
+  });
+
+  test('a photo without text is not turned', async ({ page }) => {
+    await open(page, 'image-to-text', 'mug.jpg');
+    await expect(page.locator('.words').getByText(/No text was found|words?\./)).toBeVisible({ timeout: 40_000 });
+    expect(await page.locator('.photo img').evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([900, 700]);
+  });
+
   test('another language can be chosen', async ({ page }) => {
     await open(page, 'image-to-text', 'brief.png');
     await expect(page.getByTestId('text')).toBeVisible({ timeout: 40_000 });
@@ -732,6 +754,21 @@ test.describe('Video and sound', () => {
     decodes(out);
   });
 
+  test('an MP3 is copied when only its end is cut, and does not get much larger otherwise', async ({ page }) => {
+    const rate = (path: string) => Number(run('ffprobe', '-v', 'error', '-show_entries', 'stream=bit_rate', '-of', 'csv=p=0', path));
+    const talk = join(OUT, 't-talk.mp3');
+    run('ffmpeg', '-v', 'error', '-y', '-stream_loop', '3', '-i', fixture('tone.wav'), '-t', '5', '-b:a', '64k', talk);
+    await open(page, 'trim-audio', talk);
+    await page.getByTestId('end').fill('4');
+    await page.getByTestId('end').press('Enter');
+    expect(rate(await keep(page, 'talk-end'))).toBe(64_000);
+    await page.getByTestId('start').fill('1');
+    await page.getByTestId('start').press('Enter');
+    const out = await keep(page, 'talk-start');
+    expect(rate(out)).toBe(96_000);
+    expect(Math.abs(length(out) - 3)).toBeLessThan(0.12);
+  });
+
   test('files the browser cannot play are converted first', async ({ page }) => {
     await open(page, 'trim-video', 'moving.avi');
     await expect(page.getByTestId('end')).toHaveValue(/0:0[23]\.\d/, { timeout: 50_000 });
@@ -819,6 +856,14 @@ test.describe('Video and sound', () => {
 });
 
 test.describe('Ways in and out', () => {
+  test('names with special letters survive in the ZIP file', async ({ page }) => {
+    const names = ['Výlet ’26', '写真'].map((n) => { const f = join(OUT, `${n}.jpg`); run('magick', fixture('photo.jpg'), f); return f; });
+    await open(page, 'compress-image', ...names);
+    const zip = await keep(page, 'names');
+    // Programs on Linux only read such names correctly when the file says that it comes from Unix.
+    expect(run('python3', '-I', '-c', 'import sys, zipfile\nfor i in zipfile.ZipFile(sys.argv[1]).infolist(): print(i.create_system, i.filename)', zip).trim().split('\n').sort()).toEqual([expect.stringMatching(/^3 Výlet ’26.*\.jpg$/), expect.stringMatching(/^3 写真.*\.jpg$/)]);
+  });
+
   test('a result goes on to the next tool, and to a converter', async ({ page }) => {
     await open(page, 'merge-pdf', 'text.pdf', 'pages.pdf');
     await expect(page.locator('.files [data-sort]')).toHaveCount(2);
