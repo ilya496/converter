@@ -219,6 +219,15 @@ test('moving between pages keeps the files and changes the text below', async ({
   await expect(page.getByRole('heading', { name: '1 image' })).toBeVisible();
 });
 
+test('every kind of page leads to the widget for other websites', async ({ page }) => {
+  for (const path of ['/', '/heic-to-jpg', '/merge-pdf', '/privacy']) {
+    await page.goto(path);
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Widget for your website' }).click();
+    await expect(page.getByRole('heading', { name: 'Put a converter on your website' })).toBeVisible();
+    await expect(page.frameLocator('pleat-converter iframe').getByTestId('file-input')).toBeAttached();
+  }
+});
+
 test('camera and place details do not end up in the converted picture', async ({ page }) => {
   // A photo with one EXIF field in it, the camera maker.
   const jpg = readFileSync(fixture('photo.jpg'));

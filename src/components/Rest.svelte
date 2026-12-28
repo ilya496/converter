@@ -49,6 +49,7 @@
     <a href="/">Home</a>
     <a href="/#tools">Tools</a>
     <a href="/conversions">All conversions</a>
+    <a href="/widget/builder">Widget for your website</a>
     <a href="/about">About</a>
     <a href="/contact">Contact</a>
     <a href="/privacy">Privacy</a>
