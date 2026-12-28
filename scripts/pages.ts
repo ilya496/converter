@@ -5,6 +5,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { build, type Plugin } from 'vite';
 import { ADS, adsLive, ANALYTICS, SITE } from '../src/lib/site.ts';
 import { headers, isolation } from './headers.ts';
+import { widget, widgetRules } from './widget.ts';
 
 /** Everything that handles files only ever runs in the browser. */
 const withoutWorkspace: Plugin = {
@@ -109,8 +110,9 @@ export function pages(): Plugin {
         .replace("'__SMALL__'", JSON.stringify(['/', '/icon.svg', ...small]).slice(1, -1))
         .replace("'__ASSETS__'", JSON.stringify(assets).slice(1, -1)));
 
-      const forever = '  Cache-Control: public, max-age=31536000, immutable';
-      writeFileSync(`${dist}/_headers`, `/*\n${Object.entries(headers(adsLive, ANALYTICS !== '')).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n\n/assets/*\n${forever}\n\n/pdfjs-*\n${forever}\n\n/ocr-*\n${forever}\n`);
+      await widget(dist);
+      const forever = '  Cache-Control: public, max-age=31536000, immutable', usual = headers(adsLive, ANALYTICS !== '');
+      writeFileSync(`${dist}/_headers`, `/*\n${Object.entries(usual).map(([k, v]) => `  ${k}: ${v}`).join('\n')}\n\n/assets/*\n${forever}\n\n/pdfjs-*\n${forever}\n\n/ocr-*\n${forever}\n\n${widgetRules(usual, forever)}\n`);
       writeFileSync(`${dist}/robots.txt`, `User-agent: *\nAllow: /\n\n# Short links lead to other people's websites, which should not show up as part of this one.\nUser-agent: Googlebot\nUser-agent: Bingbot\nDisallow: /s/\n${SITE.url ? `\nSitemap: ${SITE.url}/sitemap.xml\n` : ''}`);
       if (SITE.url)
         writeFileSync(`${dist}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${slugs.map((s) => `<url><loc>${SITE.url}/${s}</loc></url>`).join('\n')}\n</urlset>\n`);

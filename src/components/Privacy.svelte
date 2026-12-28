@@ -31,6 +31,9 @@
   <h2>Delivering the website</h2>
   <p>The website is delivered by <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>. Like any web host, it receives your IP address, your browser type and the address of the page you open. It uses them to send you the page and to protect the site from attacks.</p>
 
+  <h2>On other websites</h2>
+  <p>Other websites can show a {SITE.name} converter on their own pages. There, too, your browser does the converting, and {SITE.name} never receives your files. If the converter is part of a form, that website gets the finished files when you send the form, and its own privacy rules apply to them. Cloudflare delivers the converter as described above. It has no ads or statistics and sets no cookies.</p>
+
   {#if ADS.client}
     <h2>Ads</h2>
     <p>{adsLive ? 'Ads pay for this site. They come from Google AdSense.' : 'There are no ads on this site yet. When there are, they will come from Google AdSense, and the following will apply.'} This site never passes your files or their names to Google.</p>
@@ -45,7 +48,7 @@
   <h2>Your rights</h2>
   <p>Depending on where you live, you may have the right to see, correct or delete data about you, or to complain to your data protection authority. {ANALYTICS ? 'This site only holds such data if you allowed statistics, made a short link or have written to it.' : 'This site holds no such data unless you have made a short link or written to it.'}</p>
   <p>{#if SITE.owner}This site is run by {SITE.owner}.{' '}{/if}{#if SITE.email}Questions about privacy: <a href="mailto:{SITE.email}">{SITE.email}</a>.{:else}For questions about privacy, use the <a href="/contact">contact page</a>.{/if}</p>
-  <p class="muted">Last changed on 26 December 2026.</p>
+  <p class="muted">Last changed on 28 December 2026.</p>
 </article>
 
 <style>

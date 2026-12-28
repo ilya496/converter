@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Widget demo</title>
+    <script async src="http://localhost:4191/widget.js"></script>
+    <style>
+      :root { color-scheme: light; --bg: #fff; --ink: #241a22; --soft: #f4eff3; --line: #b9a9b5; --brand: #5b2148; }
+      :root.dark { color-scheme: dark; --bg: #1b1419; --ink: #f3ebf0; --soft: #2a2027; --line: #75636f; --brand: #5b2148; }
+      * { box-sizing: border-box; min-width: 0; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+      .test { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.6rem max(1rem, 50vw - 32rem); background: var(--soft); font-size: 0.95rem; }
+      .test p { margin: 0 auto 0 0; }
+      .test label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.25rem; cursor: pointer; }
+      header { padding: 1.1rem max(1rem, 50vw - 32rem); background: var(--brand); color: #fff; font-size: 1.15rem; font-weight: 700; }
+      main { max-width: 66rem; margin: 0 auto; padding: 2rem 1rem 4rem; display: grid; grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); gap: 3rem; align-items: start; }
+      @media (max-width: 56rem) { main { grid-template-columns: minmax(0, 1fr); } }
+      h1 { margin: 0 0 1.25rem; font-size: 2rem; line-height: 1.15; }
+      h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+      form { display: grid; gap: 1.1rem; }
+      .field { display: grid; gap: 0.35rem; }
+      .field > label { font-weight: 600; }
+      input:not([type]), textarea { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; font: inherit; }
+      .send { justify-self: start; min-height: 2.9rem; padding: 0 1.5rem; border: 0; border-radius: 6px; background: var(--brand); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+      :root.dark .send { background: #8c3d72; }
+      aside { display: grid; gap: 2.25rem; }
+      pre { margin: 0; padding: 0.9rem 1rem; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); border-radius: 6px; font-size: 0.85rem; line-height: 1.6; }
+      #got ul { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+      #got li { display: flex; align-items: center; gap: 0.75rem; overflow-wrap: anywhere; }
+      #got img { width: 4rem; height: 3rem; object-fit: cover; border-radius: 4px; }
+      #got p { margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="test">
+      <p>A made-up website with the widget. Nothing is sent. <a href="http://localhost:4191/widget/builder">Build your own</a></p>
+      <label><input type="checkbox" id="own" />Use this site’s color</label>
+      <label><input type="checkbox" id="dark" />Dark site</label>
+    </div>
+    <header>Harbour Row Apartments</header>
+    <main>
+      <form id="repair">
+        <h1>Report a repair</h1>
+        <div class="field"><label for="flat">Flat number</label><input id="flat" name="flat" value="14" /></div>
+        <div class="field"><label for="what">What is broken?</label><textarea id="what" name="what" rows="3">The kitchen tap drips all the time.</textarea></div>
+        <div class="field">
+          <label for="photos">Photos of the problem, or a letter as PDF</label>
+          <input type="file" id="photos" name="photos" accept="image/*,.pdf" multiple required />
+          <pleat-converter for="photos" from="image" to="jpg" keep="pdf" compress="ask-on" max-size="5MB" start="auto" text-smaller="Shrink photos for faster sending"></pleat-converter>
+        </div>
+        <button class="send">Send report</button>
+      </form>
+      <aside>
+        <section id="got"><h2>What the website receives</h2><p>Add photos and press “Send report”.</p></section>
+        <section>
+          <h2>The code for this form</h2>
+          <pre>&lt;script async src="…/widget.js"&gt;&lt;/script&gt;
+
+&lt;input type="file" id="photos" name="photos" multiple&gt;
+&lt;pleat-converter for="photos"
+  from="image" to="jpg" keep="pdf"
+  compress="ask-on" max-size="5MB" start="auto"
+  text-smaller="Shrink photos for faster sending"&gt;
+&lt;/pleat-converter&gt;</pre>
+        </section>
+        <section>
+          <h2>Without a form, for every format</h2>
+          <pleat-converter compress="ask"></pleat-converter>
+        </section>
+      </aside>
+    </main>
+    <script>
+      const widgets = document.querySelectorAll('pleat-converter');
+      own.onchange = () => widgets.forEach((w) => (own.checked ? w.setAttribute('accent', '#5b2148') : w.removeAttribute('accent')));
+      dark.onchange = () => { document.documentElement.classList.toggle('dark', dark.checked); widgets.forEach((w) => w.setAttribute('theme', dark.checked ? 'dark' : 'light')); };
+      repair.onsubmit = (e) => {
+        e.preventDefault();
+        const list = document.createElement('ul');
+        // Exactly what the browser would send.
+        for (const file of new FormData(repair).getAll('photos')) {
+          const row = document.createElement('li'), img = new Image(), text = document.createElement('p');
+          img.src = URL.createObjectURL(file);
+          img.alt = '';
+          img.hidden = !file.type.startsWith('image/');
+          text.textContent = `${file.name}, ${file.type}, ${Math.round(file.size / 1000)} KB`;
+          row.append(img, text);
+          list.append(row);
+        }
+        got.replaceChildren(got.querySelector('h2'), list);
+      };
+    </script>
+  </body>
+</html>

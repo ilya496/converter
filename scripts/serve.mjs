@@ -21,6 +21,8 @@ function readRules(root) {
   if (!existsSync(file)) return rules;
   for (const line of readFileSync(file, 'utf8').split('\n')) {
     if (line.startsWith('/')) rules.push({ prefix: line.trim().replace(/\*$/, ''), headers: [] });
+    // "! Name" takes away what an earlier rule has set.
+    else if (line.trim().startsWith('!')) rules.at(-1).headers.push([line.trim().slice(1).trim(), null]);
     else if (line.trim()) rules.at(-1).headers.push([line.slice(0, line.indexOf(':')).trim(), line.slice(line.indexOf(':') + 1).trim()]);
   }
   return rules;
@@ -41,7 +43,7 @@ export function serve(root, port, plain = false) {
       file = at('/404.html');
       if (!isFile(file)) return res.end('Not found');
     }
-    for (const r of rules) if (path.startsWith(r.prefix)) for (const [k, v] of r.headers) res.setHeader(k, v);
+    for (const r of rules) if (path.startsWith(r.prefix)) for (const [k, v] of r.headers) if (v === null) res.removeHeader(k); else res.setHeader(k, v);
     const type = TYPES[extname(file)] ?? 'application/octet-stream';
     res.setHeader('Content-Type', type);
     if (/text|json|svg|xml/.test(type) && /\bbr\b/.test(req.headers['accept-encoding'] ?? '')) {

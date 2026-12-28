@@ -12,6 +12,8 @@ process.env.LINKS_PORT ??= firefox ? '4186' : '4187';
 export default defineConfig({
   globalSetup: './tests/setup.ts',
   testDir: 'tests',
+  // The widget has tests of its own, see playwright.widget.config.ts.
+  testIgnore: 'widget/**',
   fullyParallel: true,
   workers: 8,
   timeout: 60_000,

@@ -32,6 +32,35 @@ The contact page links to GitHub issues, and to the address in `email` in `src/l
 - **Removing a link.** Set a long random password once with `npx wrangler secret put ADMIN_KEY`. Then `curl -X DELETE -H "Authorization: Bearer PASSWORD" https://ilytracer.com/api/links/NAME` turns off any link. It takes up to five minutes to stop everywhere.
 - **Trying it out.** `npx wrangler dev` runs the site with its server part on port 8787. `npm run dev` passes short links on to it.
 
+## Widget
+
+A converter that other websites can put into their pages and forms, for any formats this site can convert. Files are converted in the visitor's browser. Its credit line, "Converted on your device by Pleat", always stays.
+
+A widget is put together at [ilytracer.com/widget/builder](https://ilytracer.com/widget/builder), which also shows its code. `npm run build` builds the widget with the site. After that, `npm run widget` shows it on this computer, together with a made-up website that uses it (`demo/`), and `npm run test:widget` tests it (`BROWSER=firefox` for Firefox).
+
+Websites that use it depend on the address of `widget.js`, on the names of the options, events and methods below, and on the headers for `/widget/` in `dist/_headers`, which let other websites show it. Changing them breaks those websites. The rest of the site cannot be shown inside others.
+
+```html
+<script async src="https://ilytracer.com/widget.js"></script>
+<input type="file" id="photos" name="photos" multiple>
+<pleat-converter for="photos" from="image" to="jpg" keep="pdf" compress max-size="2MB"></pleat-converter>
+```
+
+| Option | What it does |
+| --- | --- |
+| `for` | The file input that gets the results. Without it, visitors download them |
+| `from`, `to` | Formats, or `image`, `video`, `audio`, `document`, `data`. Without them, everything. With several in `to`, visitors choose. `to="same"` leaves the format alone |
+| `keep` | Formats that are accepted and not changed |
+| `compress` | Makes files smaller. `ask` gives visitors a switch, `ask-on` one that starts switched on. `compress-level` is `light`, `balanced` or `strong` |
+| `max-size`, `max-input`, `max-files` | The largest result, the largest file to add, and how many. A result that cannot be made small enough is refused |
+| `settings`, `visitor-settings` | Fixed settings from `src/lib/settings.ts`, such as `quality=80 size=1920`, and whether visitors can change them |
+| `start` | `auto` or `click`. Usually at once, or with a button if visitors have something to choose |
+| `layout`, `view`, `download` | `box` or `bar`, `tiles` or `list`, and `off` to hide the download button |
+| `theme`, `accent`, `background`, `color`, `radius`, `font` | How it looks |
+| `text-…` | Any text in the widget, listed in `src/widget/config.ts`. Error messages and the names of settings are only in English |
+
+The element fires `converting` and `converted` (with `detail.files`), and has the methods `add(files)`, `convert()` and `clear()`, so a website can also hide it and draw everything itself. All options are read in `src/widget/config.ts`.
+
 ## Search engines
 
 The site's address is `url` in `src/lib/site.ts`. The build uses it for the sitemap, the preferred address of each page and the picture for link previews. Add the site to [Google Search Console](https://search.google.com/search-console) and submit `sitemap.xml` there.
@@ -83,6 +112,7 @@ Once ads are on, Google shows its own consent message in Europe. Bring the two q
 | `src/lib/hubs.ts` | Converters for a whole group of formats, such as `/video-converter` |
 | `src/lib/linkrules.ts` | Which links can be shortened, for the page and the server |
 | `worker/` | The server part of the link shortener |
+| `src/widget/` | The converter for other websites. `element.ts` becomes `widget.js`, the rest runs in the frame that it opens |
 | `src/tools/` | The tools themselves, each loaded only on its own page |
 | `src/lib/bench.svelte.ts` | The files of the tool pages, and handing results from one tool to the next |
 | `src/lib/languages.ts` | Languages for reading text. Each needs a `@tesseract.js-data` package |
@@ -97,6 +127,7 @@ Once ads are on, Google shows its own consent message in Europe. Bring the two q
 | `src/lib/workers/` | Image, data, Word and PDF work, background removal and upscaling, off the main thread. `net.ts` runs the networks |
 | `src/lib/doc/` | Reading and writing documents |
 | `scripts/pages.ts` | Writes every page as finished HTML, plus the sitemap, service worker and headers |
+| `scripts/widget.ts` | Builds the widget, and the headers that let other websites show it |
 | `scripts/packed.ts` | Compresses the large engine files |
 | `scripts/fonts.sh` | Rebuilds the small font in `src/fonts/` |
 

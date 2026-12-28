@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "check": "svelte-check --threshold error && tsc -p worker",
     "test": "playwright test",
-    "bench": "node scripts/bench.mjs"
+    "bench": "node scripts/bench.mjs",
+    "widget": "node scripts/demo.mjs",
+    "test:widget": "playwright test -c playwright.widget.config.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",

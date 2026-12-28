@@ -224,3 +224,15 @@ test.describe('page', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test('other websites can show the widget, and nothing else of this site', async ({ request }) => {
+  const headers = async (path: string) => (await request.get(SERVER + path)).headers();
+  for (const path of ['/', '/heic-to-jpg', '/privacy', '/url-shortener', '/no-such-page']) expect((await headers(path))['content-security-policy'], path).toContain("frame-ancestors 'none'");
+  const frame = await headers('/widget/frame');
+  // Two policies at once would be joined by a comma, and the stricter one would win.
+  expect(frame['content-security-policy']).toMatch(/^default-src 'self';[^,]*; frame-ancestors \*$/);
+  expect(frame['content-security-policy']).not.toContain('google');
+  expect(frame).toMatchObject({ 'cross-origin-embedder-policy': 'require-corp', 'cross-origin-resource-policy': 'cross-origin', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' });
+  expect(frame).not.toHaveProperty('cross-origin-opener-policy');
+  expect(await headers('/widget.js')).toMatchObject({ 'cross-origin-resource-policy': 'cross-origin', 'content-type': expect.stringContaining('javascript') });
+});

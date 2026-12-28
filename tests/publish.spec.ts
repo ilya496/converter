@@ -139,6 +139,13 @@ test.describe('ads', () => {
     expect(await (await fetch(base)).text()).toContain(`name="google-adsense-account" content="${CLIENT}"`);
   });
 
+  test('the widget on other websites stays free of ads', async () => {
+    const { headers } = await fetch(`${base}/widget/frame`);
+    expect(headers.get('content-security-policy')).toMatch(/^default-src 'self';.*frame-ancestors \*$/);
+    expect(headers.get('cross-origin-embedder-policy')).toBe('require-corp');
+    expect(headers.has('document-isolation-policy')).toBe(false);
+  });
+
   test('ads show up without moving the page or slowing the engine', async ({ page, browserName }) => {
     const asked = await adNetwork(page);
     const engines: string[] = [];
